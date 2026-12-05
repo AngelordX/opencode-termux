@@ -2,10 +2,11 @@
 
 ---
 
-# v1.20.26 (2026-11-30)
-Upstream: opencode v2.4.3
+# v1.20.27 (2026-12-05)
+Upstream: opencode v2.4.5
 
-- sync: upstream opencode 2.4.3
+- sync: upstream opencode 2.4.5; pin SHA-256 dihasilkan untuk arm64 dan x64
+- chore: instalasi dan update passam a usar as GitHub Releases do fork
 
 ---
 

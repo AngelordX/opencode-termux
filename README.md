@@ -2,9 +2,8 @@
 
 **[opencode](https://opencode.ai) CLI native di Termux/Android — tanpa proot, tanpa root.**
 
-[![npm](https://img.shields.io/npm/v/@nemoobc/opencode-termux?color=cb3837&logo=npm)](https://www.npmjs.com/package/@nemoobc/opencode-termux)
-[![release](https://img.shields.io/github/v/release/nemoobc/opencode-termux?color=3B82F6)](https://github.com/nemoobc/opencode-termux/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/nemoobc/opencode-termux/test.yml?label=test&color=22C55E)](.github/workflows/test.yml)
+[![release](https://img.shields.io/github/v/release/AngelordX/opencode-termux?color=3B82F6)](https://github.com/AngelordX/opencode-termux/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/AngelordX/opencode-termux/test.yml?label=test&color=22C55E)](.github/workflows/test.yml)
 [![platform](https://img.shields.io/badge/platform-Android%20%7C%20Termux-3DDC84)](#)
 [![arch](https://img.shields.io/badge/arch-arm64-blue)](#)
 [![sync upstream](https://img.shields.io/badge/sync-upstream%20otomatis-C9A227)](.github/workflows/sync-upstream.yml)
@@ -50,51 +49,25 @@ pasang manual di `~/.config/opencode/`.
 
 ---
 
-## 🔄 **Sync Upstream Otomatis**
+## 🔄 **Sync upstream automático**
 
-Workflow GitHub mengecek [opencode-ai](https://github.com/anomalyco/opencode) baru setiap **minggu** — begitu ada versi baru, paket ini otomatis menyesuaikan:
+O workflow `.github/workflows/sync-upstream.yml` verifica diariamente a versão estável de `@opencode/cli` no registry oficial do OpenCode. Quando encontra uma nova versão, baixa os binários oficiais ARM64 e x64, valida gzip e arquitetura ELF, calcula os SHA-256 e atualiza os pins. Depois incrementa a versão deste pacote, registra o histórico, cria uma tag e dispara o build da release neste repositório. Se ainda não houver uma release inicial, o workflow também a cria com o pin configurado.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  sync-upstream.yml (cron 0 0 * * 1)                         │
-├─────────────────────────────────────────────────────────────┤
-│  1. Cek npm registry @opencode/cli (v2)                       │
-│  2. Bump opencodeUpstream + version patch                     │
-│  3. Anti-bentrok: cek tag GitHub & npm registry             │
-│  4. Commit + tag vX.Y.Z + push                              │
-│  5. Trigger release.yml (build 6 artefak)                   │
-│  6. Kalau NPM_TOKEN ada: npm publish otomatis               │
-└─────────────────────────────────────────────────────────────┘
-```
-
-Setiap sync juga otomatis menambah entry **RELEASE-HISTORY.md** + menyinkronkan
-deskripsi paket ke pin baru — tidak ada lagi langkah manual yang bisa terlewat.
-
-**Commit memakai identitas nemoobc** — riwayat bersih, traceable.
+A distribuição é feita apenas pelas **GitHub Releases de `AngelordX/opencode-termux`**. O workflow não publica no npm e não usa secrets npm. Depois de enviar o fork, habilite Actions e configure Settings → Actions → General → Workflow permissions como **Read and write permissions**. Execute `sync-upstream` manualmente uma vez; ele cria a primeira release se ela ainda não existir. Depois disso, a verificação diária acompanha novas versões automaticamente.
 
 ---
 
-## ⬆️ **Update (method: npm)**
+## ⬆️ **Update**
 
-Satu-satunya jalur update resmi di Termux — dipakai oleh
-`opencode-termux update` dan alias `opencode-termux upgrade`:
+O comando instala a versão do pacote publicada na última GitHub Release do seu fork:
 
 ```bash
-npm install -g @nemoobc/opencode-termux@latest
+npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
 # atau:
 opencode-termux update
 ```
 
-> ℹ️ **`/update` di TUI opencode** adalah command bawaan upstream (`upgrade`)
-> yang menargetkan rilis `@opencode/cli` — di Termux selalu gagal
-> `Installation method not found`, karena detektor npm-nya tak mengenali
-> `@nemoobc/opencode-termux`. Wrapper mem-patch pesan error bawaan itu di
-> binary vendor: saat kamu buka `/update`, kamu melihat
-> **`Update via npm: npm install -g @nemoobc/opencode-termux`** sebagai
-> penunjuk. Patch ini idempoten (rekam mtime + sidik tabel patch di
-> `vendor/.msg-patched`) dan otomatis diulang tiap binary vendor berganti
-> atau tabel patch diperbarui (update npm / sync upstream).
-> Eksekusinya tetap dari terminal: `opencode-termux update`.
+> ℹ️ **`/update` di TUI opencode** adalah command upstream (`upgrade`) yang tidak mengenali paket Termux. Wrapper mengganti pesan error dengan `Update: opencode-termux update`. Untuk memperbarui, jalankan perintah itu di terminal; paket akan diambil dari GitHub Releases milik fork ini.
 
 > ℹ️ **Export sesi ke editor** (keybind `<leader>x`, atau slash `/editor`)
 > menulis file sementara lewat `os.tmpdir()` — di Termux artinya `$PREFIX/tmp`,
@@ -163,25 +136,23 @@ Setiap rilis (via `release.yml` → `scripts/build-release.sh`) menghasilkan **6
 
 | File | Format | Target | Deskripsi |
 |------|--------|--------|-----------|
-| `nemoobc-opencode-termux-{v}.tgz` | `.tgz` | npm | Package untuk `npm install -g` |
+| `opencode-termux.tgz` | `.tgz` | npm | Package untuk `npm install -g` |
 | `opencode-termux-{v}-aarch64.tar.gz` | `.tar.gz` | Termux ARM64 | **Offline bundle lengkap** (vendor musl + binary + source) |
 | `opencode-termux-{v}-x86_64.tar.gz` | `.tar.gz` | Emulator/x64 | Offline bundle x64 |
 | `opencode-config.zip` | `.zip` | Manual | Config default saja (bebas versi) |
 | `opencode-termux-installer.sh` | `.sh` | Universal | **POSIX sh installer** (tanpa Node, offline-capable) |
 | `SHA256SUMS.txt` | `.txt` | Verify | Checksum sha256 semua file di atas |
 
-> 💡 **Philosophy:** Semua artefak berbundle **versioned** di nama (kecuali
-> `installer.sh` & `opencode-config.zip` yang deliberately bebas versi agar
-> gampang ditimpa pada update). History tidak hilang — versi lama tetap di GitHub Releases & npm registry.
+> 💡 **Philosophy:** Artefak bundle dan npm menyimpan versi di dalam rilis/tag; nama file paket npm dan installer dibuat stabil agar mudah dipasang dari rilis terbaru. Riwayat versi tersimpan di GitHub Releases.
 
 ---
 
 ## 🚀 **Instalasi Cepat**
 
-### **Online (npm — Recommended)**
+### **Online (GitHub Releases — recomendado)**
 ```bash
 pkg update && pkg install nodejs-lts tar
-npm install -g @nemoobc/opencode-termux
+npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
 opencode-termux --version
 ```
 
@@ -207,11 +178,11 @@ sh opencode-termux-installer.sh
 
 ### **Instalasi Per-Artefak**
 
-Semua file diunduh dari **[GitHub Releases](https://github.com/nemoobc/opencode-termux/releases)** (ganti `{v}` dengan versi, contoh `1.20.20`).
+Semua file diunduh dari **[GitHub Releases](https://github.com/AngelordX/opencode-termux/releases)** (ganti `{v}` dengan versi, contoh `1.20.20`).
 
 | # | Artefak | Cara Install / Pakai |
 |---|---------|----------------------|
-| 1 | `nemoobc-opencode-termux-{v}.tgz` | Paket npm. `npm install -g ./nemoobc-opencode-termux-{v}.tgz` (atau simpan lalu `npm install -g @nemoobc/opencode-termux`) |
+| 1 | `opencode-termux.tgz` | Paket npm. `npm install -g ./opencode-termux.tgz` (atau simpan lalu `npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz`) |
 | 2 | `opencode-termux-{v}-aarch64.tar.gz` | **Bundle offline arm64.** Taruh di folder sama dengan installer lalu `sh opencode-termux-installer.sh` (atau ekstrak manual: `tar xzf opencode-termux-{v}-aarch64.tar.gz -C ~/.local/lib/opencode-termux --strip-components=1`) |
 | 3 | `opencode-termux-{v}-x86_64.tar.gz` | Sama seperti #2, tapi untuk emulator/PC **x64**. Bisa dijalankan manual: `./vendor/opencode --version` |
 | 4 | `opencode-config.zip` | **Config default saja.** Ekstrak ke `~/.config/opencode/`: `unzip opencode-config.zip -d ~/.config/opencode` (tidak menimpa `opencode.json` yang sudah ada) |
@@ -234,7 +205,7 @@ pkg install ./opencode-termux_{v}_aarch64.deb
 opencode-termux --version   # Versi binary upstream
 opencode-termux doctor      # Diagnosis lengkap environment
 opencode-termux version     # Info versi paket + binary
-opencode-termux update      # Update via npm: npm install -g @nemoobc/opencode-termux
+opencode-termux update      # reinstala pacote e binário da GitHub Release mais recente
 ```
 
 **Doctor output interpretation:**
@@ -317,7 +288,7 @@ CI GitHub menjalankan:
 
 ```bash
 # Clone & install deps
-git clone https://github.com/nemoobc/opencode-termux.git
+git clone https://github.com/AngelordX/opencode-termux.git
 cd opencode-termux
 npm install
 
@@ -345,25 +316,16 @@ ls -la dist/
 
 | Link | Deskripsi |
 |------|-----------|
-| [GitHub Releases](https://github.com/nemoobc/opencode-termux/releases) | **Semua versi** (termasuk lama) + 6 artefak per versi |
-| [npm Versions](https://www.npmjs.com/package/@nemoobc/opencode-termux?activeTab=versions) | History versi npm |
+| [GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) | **Semua versi** (termasuk lama) + 6 artefak per versi |
 | [RELEASE-HISTORY.md](RELEASE-HISTORY.md) | Release notes/riwayat perubahan per versi |
 
-**Skema versi:** `1.20.<patch>` — patch naik tiap perubahan paket; pin upstream opencode tercatat di field `opencodeUpstream` package.json (contoh: paket `1.20.20` → upstream `2.0.21`).
+**Skema de versão:** `1.20.<patch>` — o patch sobe a cada sincronização; a versão upstream fica no campo `opencodeUpstream` do `package.json`.
 
-### 🔄 Alur Rilis Otomatis (kendali tunggal: `sync-upstream`)
+### 🔄 Alur de release automático
 
-Satu-satunya mekanisme yang menaikkan versi & menerbitkan rilis adalah workflow **`sync-upstream`** (otomatis tiap minggu + bisa manual via `workflow_dispatch`):
+O workflow `sync-upstream` monitora a versão mais recente de `@opencode/cli` diariamente. Quando há atualização, ele valida os binários ARM64 e x64, atualiza pins SHA-256 e versão do pacote, faz commit/tag no seu repositório e inicia `release.yml`, que cria seis artefatos nas GitHub Releases. Nada é publicado no npm; não é preciso criar `NPM_TOKEN`.
 
-1. Cek versi terbaru **`@opencode/cli`** di npm (v2).
-2. Berbeda dari `opencodeUpstream`? → naikkan `opencodeUpstream` + versi paket + entry `RELEASE-HISTORY.md` + sinkron deskripsi paket, lalu commit + tag `vX.Y.Z`.
-3. **Publish ke npm** `@nemoobc/opencode-termux`.
-4. Dispatch workflow **`release`** → build 6 artefak + unggah ke GitHub Releases.
-
-Rilis manual (mis. commit fitur/perbaikan): naikkan versi di `package.json` → tag `vX.Y.Z` → push tag → workflow `release` otomatis build + GitHub release.
-
-> **Catatan:** `release-please` sengaja dinonaktifkan otomatis (hanya `workflow_dispatch`) untuk menghindari dua mekanisme bump versi yang bisa bentrok. Publish npm **tidak** dilakukan di workflow `release` — itu tugas `sync-upstream`, agar versi tidak ter-publish dua kali (double-publish).
-
+Para a sincronização automática funcionar, habilite Actions no fork e permita **Read and write permissions** para os workflows. Atualizações manuais de código podem ser publicadas ao incrementar `version` no `package.json`, criar uma tag `vX.Y.Z` e enviá-la ao GitHub.
 ---
 
 ## 🤝 **Kontribusi**
@@ -393,9 +355,9 @@ Rilis manual (mis. commit fitur/perbaikan): naikkan versi di `package.json` → 
 
 | Link | Deskripsi |
 |------|-----------|
-| [GitHub Repo](https://github.com/nemoobc/opencode-termux) | Source code & issues |
-| [GitHub Releases](https://github.com/nemoobc/opencode-termux/releases) | **Semua artefak rilis terpreservasi** |
-| [npm Package](https://www.npmjs.com/package/@nemoobc/opencode-termux) | Install via npm |
+| [GitHub Repo](https://github.com/AngelordX/opencode-termux) | Source code & issues |
+| [GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) | **Semua artefak rilis terpreservasi** |
+| [Pacote instalável](https://github.com/AngelordX/opencode-termux/releases/latest) | Instalação pela release mais recente |
 | [opencode-ai (Upstream)](https://github.com/anomalyco/opencode) | **Source asli — credit utama** |
 | [opencode.ai Docs](https://opencode.ai) | Dokumentasi upstream |
 | [Termux F-Droid](https://f-droid.org/en/packages/com.termux/) | Termux yang benar (bukan Play Store) |

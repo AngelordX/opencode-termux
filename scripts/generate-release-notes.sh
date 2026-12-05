@@ -33,7 +33,7 @@ $CHANGELOG
 ## 📦 6 Artefak Rilis
 | File | Target |
 |------|--------|
-| nemoobc-opencode-termux-$VER.tgz | npm (install global) |
+| opencode-termux.tgz | npm (install global) |
 | opencode-termux-$VER-aarch64.tar.gz | bundle offline ARM64 (Termux) |
 | opencode-termux-$VER-x86_64.tar.gz | bundle offline x86_64 |
 | opencode-config.zip | config default (tanpa menimpa milik user) |
@@ -41,7 +41,7 @@ $CHANGELOG
 | SHA256SUMS.txt | checksum semua artefak — verifikasi dulu |
 
 ## 🚀 Instalasi
-- npm:      \`npm install -g @nemoobc/opencode-termux\`
+- npm:      \`npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\`
 - offline:  taruh installer + bundle \`-aarch64\` di satu folder lalu
             \`sh opencode-termux-installer.sh\`
 - verifikasi: \`sha256sum -c SHA256SUMS.txt\` (WAJIB sebelum eksekusi)

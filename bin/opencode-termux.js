@@ -28,7 +28,7 @@ function heal() {
   })
   if (r.status !== 0 || !ready()) {
     console.error("[opencode-termux] instalasi bundle gagal. Coba manual:")
-    console.error("  npm rebuild @nemoobc/opencode-termux")
+    console.error("  npm rebuild -g @nemoobc/opencode-termux")
     return false
   }
   return true
@@ -168,22 +168,21 @@ function runBinary(args) {
 }
 
 async function cmdUpdate() {
-  console.log("[opencode-termux] update via npm — npm install -g @nemoobc/opencode-termux@latest")
+  const rawRepo = PKG.repository?.url || "https://github.com/AngelordX/opencode-termux"
+  const match = rawRepo.match(/github\.com[:/]([^/]+\/[^/#]+?)(?:\.git)?(?:#.*)?$/i)
+  const repo = match ? match[1] : "AngelordX/opencode-termux"
+  const tarball = `https://github.com/${repo}/releases/latest/download/opencode-termux.tgz`
+  console.log(`[opencode-termux] atualizando pelo GitHub Releases: ${repo}`)
   const env = { ...process.env }
   delete env.LD_PRELOAD
   delete env.LD_PRELOAD_32BIT
-  const r = spawnSync("npm", ["install", "-g", "@nemoobc/opencode-termux@latest"], {
-    stdio: "inherit",
-    env: env,
-  })
+  const r = spawnSync("npm", ["install", "-g", tarball], { stdio: "inherit", env })
   if (r.error || r.status !== 0) {
-    console.error("[opencode-termux] ❌ update gagal.")
-    console.error("Kalau npm memblokir script postinstall (allow-scripts), jalankan dulu:")
-    console.error("  npm config set allow-scripts=@nemoobc/opencode-termux --location=user")
-    console.error("  npm rebuild -g @nemoobc/opencode-termux")
+    console.error("[opencode-termux] ❌ update falhou. Verifique internet e execute: pkg install nodejs-lts")
+    console.error(`[opencode-termux] pacote: ${tarball}`)
     return 1
   }
-  console.log("[opencode-termux] ✅ update selesai — cek dengan 'opencode-termux version'.")
+  console.log("[opencode-termux] ✅ update concluído — confira com 'opencode-termux version'.")
   return 0
 }
 
@@ -312,7 +311,7 @@ async function main() {
     console.log(`opencode-termux v${PKG.version}
 pakai:
   opencode-termux [opsi/path]      jalankan CLI opencode (argumen diteruskan)
-  opencode-termux update|upgrade   update via npm: npm install -g @nemoobc/opencode-termux
+  opencode-termux update|upgrade   update pelo GitHub Releases do fork
   opencode-termux doctor           diagnosis lingkungan & bundle
   opencode-termux version          info versi paket + binary
   opencode-termux pair             link sekali-pakai untuk login web UI (serve)`)

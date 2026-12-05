@@ -86,12 +86,15 @@ t("config/opencode.json: valid, ada $schema & model", () => {
 })
 
 // ===== 5. workflows =====
-t("workflow sync-upstream: publish di-gate hasil sync (anti publish hantu)", () => {
+t("workflow sync-upstream: polling diário, validação e release no próprio fork", () => {
   const y = read(".github/workflows/sync-upstream.yml")
-  ok(/outputs:\s*\n\s*synced:/.test(y), "output 'synced' tidak diekspos dari job")
-  ok(/echo "synced=(true|false)" >> "?\$\{?GITHUB_OUTPUT\}?"/.test(y), "step sync tidak menulis output synced")
-  ok(/if: steps\.sync\.outputs\.synced == 'true'/.test(y), "publish step tidak ter-gate kondisi synced")
-  ok(/npm publish/.test(y), "ada langkah publish")
+  ok(/cron: "17 6 \* \* \*"/.test(y), "polling diário ausente")
+  ok(/registry\.npmjs\.org\/@opencode/.test(y), "fonte oficial @opencode/cli não consultada")
+  ok(/HASH_ARM64/.test(y) && /HASH_X64/.test(y), "hashes das duas arquiteturas não são registrados")
+  ok(/BIN_PINS/.test(y), "pins SHA-256 não são atualizados")
+  ok(/gh workflow run release\.yml/.test(y), "release não é disparada")
+  ok(/gh release view/.test(y), "workflow não detecta e cria a primeira release do fork")
+  ok(!/npm publish/.test(y), "workflow tenta publicar no npm")
 })
 t("workflow bersihkan: permission actions + loop delete", () => {
   const y = read(".github/workflows/bersihkan.yml")
@@ -129,10 +132,11 @@ t("skrip rilis: sintaks valid & pola penting ada", () => {
     execFileSync("bash", ["-n", path.join(root, s)])
   }
   const b = read("scripts/build-release.sh")
-  for (const need of ["aarch64", "x86_64", "npm pack", "SHA256SUMS.txt", "-eq 6"]) {
+  for (const need of ["aarch64", "x86_64", "npm pack", "opencode-termux.tgz", "SHA256SUMS.txt", "-eq 6"]) {
     ok(b.includes(need), `build-release kurang "${need}"`)
   }
   const i = read("scripts/installer.sh")
+  ok(i.includes("AngelordX/opencode-termux"), "installer aponta para o repositório errado")
   ok(i.includes("@VERSION@"), "placeholder versi hilang")
   ok(i.includes("mode offline"), "mode offline hilang")
 })
@@ -326,6 +330,8 @@ t("pin: BIN_PINS berbentuk sha256 hex + pinFor konsisten", () => {
     ok(/^[0-9a-f]{64}$/.test(v), `hash tidak hex64 utk ${k}`)
   }
   ok(pinFor("2.0.21", "arm64") === BIN_PINS["2.0.21/arm64"], "pinFor salah")
+  const upstream = json("package.json").opencodeUpstream
+  ok(!!pinFor(upstream, "arm64") && !!pinFor(upstream, "x64"), `pin SHA-256 upstream ${upstream} belum lengkap`)
   ok(pinFor("9.9.9", "arm64") === null, "versi tanpa pin harus null")
 })
 t("deskripsi paket: memuat '(upstream opencode <pin>)' (deteksi drift ganda)", () => {

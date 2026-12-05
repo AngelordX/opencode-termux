@@ -28,7 +28,7 @@ node --version   # harus >= 18
 ## 3️⃣ Instalasi
 
 ```bash
-npm install -g @nemoobc/opencode-termux
+npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
 ```
 
 Installer otomatis: mengunduh binary resmi opencode (v2: pin **sha256** +
@@ -48,14 +48,14 @@ Bundle dirakit di staging: kalau gagal, instalasi lama dikembalikan utuh
 ### Alternatif tanpa install global
 
 ```bash
-npx @nemoobc/opencode-termux --version
+npm exec --yes --package=https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz -- opencode-termux --version
 ```
 
 ### Alternatif tanpa Node / instalasi offline
 
 Untuk HP yang kesulitan `npm` (atau menyiapkan paket di PC lalu dipindahkan):
 
-1. Unduh 2 file dari [Releases](https://github.com/nemoobc/opencode-termux/releases):
+1. Unduh 2 file dari [Releases](https://github.com/AngelordX/opencode-termux/releases):
    - `opencode-termux-installer.sh`
    - `opencode-termux-<versi>-aarch64.tar.gz` (sesuai arsitektur)
 2. Taruh **di folder yang sama**, lalu:
@@ -69,13 +69,13 @@ tanpa Node.js, checksum sha256 ikut terverifikasi via `SHA256SUMS.txt`.
 ### **Instalasi per-artefak (dari GitHub Releases)**
 
 Semua file diunduh dari
-**[Releases](https://github.com/nemoobc/opencode-termux/releases)**. Ganti `{v}`
+**[Releases](https://github.com/AngelordX/opencode-termux/releases)**. Ganti `{v}`
 dengan versi (contoh `1.20.20`), dan `-aarch64` dengan `-x86_64` kalau kamu di
 emulator/PC. **Verifikasi dulu sebelum dipakai:** `sha256sum -c SHA256SUMS.txt`.
 
 | # | Artefak | Cara install / pakai |
 |---|---------|----------------------|
-| 1 | `nemoobc-opencode-termux-{v}.tgz` | Paket npm. `npm install -g ./nemoobc-opencode-termux-{v}.tgz` |
+| 1 | `opencode-termux.tgz` | Paket npm. `npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz` |
 | 2 | `opencode-termux-{v}-aarch64.tar.gz` | **Bundle offline arm64.** Taruh di folder yang sama dengan installer lalu `sh opencode-termux-installer.sh`. (Manual: `tar xzf ... -C ~/.local/lib/opencode-termux --strip-components=1`) |
 | 3 | `opencode-termux-{v}-x86_64.tar.gz` | Bundle offline untuk emulator/PC x64. Sama seperti #2. |
 | 4 | `opencode-config.zip` | Config default saja. `unzip opencode-config.zip -d ~/.config/opencode` (tidak menimpa `opencode.json` yang sudah ada). |
@@ -144,9 +144,11 @@ ditutup — biar web UI tetap hidup, jalankan `opencode-termux service start`.
 
 ## 6️⃣ Update & uninstall
 
+Depois de enviar as alterações ao seu repositório, habilite GitHub Actions e configure `Settings → Actions → General → Workflow permissions` como `Read and write permissions`. Execute `sync-upstream` uma vez em Actions para gerar a primeira release. As próximas versões serão detectadas e publicadas diariamente.
+
 ```bash
-opencode-termux update                        # update paket + binary via npm (pin upstream terbaru)
-npm uninstall -g @nemoobc/opencode-termux     # copot paket
+opencode-termux update                        # reinstala a última release do GitHub
+npm uninstall -g @nemoobc/opencode-termux     # remove o pacote instalado via npm
 rm -rf "$PREFIX/lib/opencode-termux"          # (opsional) hapus bundle lokal
 ```
 
@@ -159,7 +161,7 @@ Config dan riwayat di `~/.config/opencode/` tidak disentuh saat uninstall.
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | `tar: not found` saat install | utilitas tar belum ada | `pkg install tar` lalu `opencode-termux update` |
-| `EACCES` / permission denied | salah kaprah pakai sudo | Termux tak punya root — jangan `sudo`; error lain? `npm rebuild -g @nemoobc/opencode-termux` |
+| `EACCES` / permission denied | salah kaprah pakai sudo | Termux tak punya root — jangan `sudo`; erro de postinstall? execute `npm rebuild -g @nemoobc/opencode-termux` |
 | Timeout DNS / host not found | resolv.conf belum terbentuk | jalankan sekali: `opencode-termux` (dibuat otomatis), cek `$PREFIX/etc/resolv.conf` |
 | Web UI minta password / link pair "expired or already used" | password service tak tampil; link pair sekali-pakai & aktif 5 menit | jalankan `opencode-termux pair` (ulang jika kedaluwarsa); password ada di `~/.local/state/opencode/service.json` |
 | `Exec format error` | CPU bukan arm64/x64 | cek `uname -m`; arm32 tidak didukung |

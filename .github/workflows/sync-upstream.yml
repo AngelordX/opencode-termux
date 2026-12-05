@@ -2,13 +2,16 @@ name: sync upstream opencode
 
 on:
   schedule:
-    - cron: "0 0 * * 1"
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   actions: write
-  packages: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
 
 jobs:
   sync:
@@ -17,89 +20,118 @@ jobs:
       synced: ${{ steps.sync.outputs.synced }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: sync
-        name: cek & sesuaikan versi upstream
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        name: detectar versão e validar binários oficiais
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
-          UP=$(curl -sf https://registry.npmjs.org/@opencode%2Fcli/latest | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
-          CUR=$(python3 -c "import json; print(json.load(open('package.json')).get('opencodeUpstream',''))")
-          echo "upstream=$UP | current=$CUR"
+          set -euo pipefail
+          UP=$(curl --retry 3 --retry-delay 2 -fsSL https://registry.npmjs.org/@opencode%2Fcli/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          [[ "$UP" =~ ^2\.[0-9]+\.[0-9]+$ ]] || { echo "Versão upstream inesperada: $UP" >&2; exit 1; }
+          CUR=$(node -p "require('./package.json').opencodeUpstream")
+          echo "upstream=$UP | atual=$CUR"
           if [ "$UP" = "$CUR" ]; then
-            echo "sudah sinkron — tidak ada yang dilakukan"
+            CURRENT_PACKAGE_VERSION=$(node -p "require('./package.json').version")
+            if ! gh release view "v$CURRENT_PACKAGE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Ainda não existe release inicial v$CURRENT_PACKAGE_VERSION; disparando o build."
+              gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+            else
+              echo "Já sincronizado e release atual publicada."
+            fi
             echo "synced=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sed -i "s|\"opencodeUpstream\": \"[^\"]*\"|\"opencodeUpstream\": \"$UP\"|" package.json
-          NEWVER=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
-          # anti-bentrok: versi baru harus bebas di TAG lokal & remote, dan belum ada di npm
-          until ! git ls-remote --exit-code --tags origin "refs/tags/v$NEWVER" >/dev/null 2>&1 \
-                && ! npm view "@nemoobc/opencode-termux@$NEWVER" version >/dev/null 2>&1; do
-            echo "v$NEWVER sudah terpakai (tag/npm) — naikkan"
-            NEWVER=$(python3 -c "import sys; a=sys.argv[1].split('.'); a[-1]=str(int(a[-1])+1); print('.'.join(a))" "$NEWVER")
+
+          # Só avance se os dois tarballs oficiais existirem, forem gzip válidos,
+          # tiverem ELF da arquitetura certa e passarem no tamanho mínimo esperado.
+          mkdir -p "$RUNNER_TEMP/opencode-sync"
+          for ARCH in arm64 x64; do
+            FILE="$RUNNER_TEMP/opencode-sync/opencode-$ARCH.tar.gz"
+            URL="https://opencode.ai/files/bin/$UP/opencode-linux-$ARCH-musl.tar.gz"
+            curl --retry 5 --retry-delay 3 --retry-all-errors -fL "$URL" -o "$FILE"
+            gzip -t "$FILE"
+            SIZE=$(stat -c '%s' "$FILE")
+            [ "$SIZE" -ge 50000000 ] || { echo "Tarball suspeito: $ARCH tem $SIZE bytes" >&2; exit 1; }
+            DIR="$RUNNER_TEMP/opencode-sync/$ARCH"
+            mkdir -p "$DIR"
+            tar -xzf "$FILE" -C "$DIR"
+            BIN=$(find "$DIR" -type f -name opencode -print -quit)
+            [ -n "$BIN" ] || { echo "Binário opencode ausente em $ARCH" >&2; exit 1; }
+            python3 - "$BIN" "$ARCH" <<'PY'
+          import sys
+          data = open(sys.argv[1], 'rb').read(64)
+          expected = {'arm64': 0xb7, 'x64': 0x3e}[sys.argv[2]]
+          if data[:4] != b'\x7fELF' or data[4] != 2 or data[5] != 1 or int.from_bytes(data[18:20], 'little') != expected:
+              raise SystemExit(f'ELF inválido ou arquitetura incorreta: {sys.argv[1]}')
+          PY
+            HASH=$(sha256sum "$FILE" | cut -d' ' -f1)
+            echo "$ARCH sha256=$HASH"
+            export "HASH_${ARCH^^}=$HASH"
+            echo "HASH_${ARCH^^}=$HASH" >> "$GITHUB_ENV"
           done
-          python3 - "$NEWVER" "$UP" <<'PYEOF'
-          import json, re, sys, datetime
-          p = json.load(open('package.json'))
-          p['version'] = sys.argv[1]
-          up = sys.argv[2]
-          # deskripsi ikut sinkron: "(upstream opencode X)" → pin baru
-          p['description'] = re.sub(r'\(upstream opencode [^)]*\)', f'(upstream opencode {up})', p.get('description', ''))
-          with open('package.json', 'w') as f:
-              json.dump(p, f, indent=2)
-              f.write('\n')
-          # sync package-lock.json version juga (anti lock basi — HUKUM 10)
-          try:
-              l = json.load(open('package-lock.json'))
-              l['version'] = sys.argv[1]
-              if 'packages' in l and '' in l['packages']:
-                  l['packages']['']['version'] = sys.argv[1]
-              with open('package-lock.json', 'w') as f:
-                  json.dump(l, f, indent=2)
-                  f.write('\n')
-          except: pass
-          # RELEASE-HISTORY: prepend entry versi baru — otomasi, bukan manual
-          # (detektor test/run.mjs memastikan entry paket terbaru selalu ada)
-          date = datetime.date.today().isoformat()
-          entry = f"# v{sys.argv[1]} ({date})\nUpstream: opencode v{up}\n\n- sync: upstream opencode {up}\n\n---\n\n"
-          try:
-              t = open('RELEASE-HISTORY.md').read()
-              marker = '\n---\n\n'
-              i = t.find(marker)
-              if i >= 0:
-                  t = t[:i + len(marker)] + entry + t[i + len(marker):]
-              else:
-                  t = t.rstrip() + '\n\n' + entry
-              open('RELEASE-HISTORY.md', 'w').write(t)
-          except Exception as e:
-              print('RELEASE-HISTORY dilewati:', e)
-          PYEOF
-          git config user.name "nemoobc"
-          git config user.email "258114617+nemoobc@users.noreply.github.com"
-          git add package.json package-lock.json RELEASE-HISTORY.md
+
+          OLD=$(node -p "require('./package.json').version")
+          NEWVER=$(python3 - "$OLD" <<'PY'
+          import sys
+          p = sys.argv[1].split('.')
+          p[-1] = str(int(p[-1]) + 1)
+          print('.'.join(p))
+          PY
+          )
+          while git ls-remote --exit-code --tags origin "refs/tags/v$NEWVER" >/dev/null 2>&1; do
+            NEWVER=$(python3 - "$NEWVER" <<'PY'
+          import sys
+          p = sys.argv[1].split('.'); p[-1] = str(int(p[-1]) + 1); print('.'.join(p))
+          PY
+          )
+          done
+
+          python3 - "$NEWVER" "$UP" "$HASH_ARM64" "$HASH_X64" <<'PY'
+          import datetime, json, pathlib, re, sys
+          newver, upstream, arm64, x64 = sys.argv[1:]
+          p = json.loads(pathlib.Path('package.json').read_text())
+          p['version'] = newver
+          p['opencodeUpstream'] = upstream
+          p['description'] = re.sub(r'\(upstream opencode [^)]*\)', f'(upstream opencode {upstream})', p.get('description', ''))
+          pathlib.Path('package.json').write_text(json.dumps(p, indent=2, ensure_ascii=False) + '\n')
+
+          lock_path = pathlib.Path('package-lock.json')
+          lock = json.loads(lock_path.read_text())
+          lock['version'] = newver
+          if '' in lock.get('packages', {}): lock['packages']['']['version'] = newver
+          lock_path.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + '\n')
+
+          integrity_path = pathlib.Path('lib/integrity.mjs')
+          source = integrity_path.read_text()
+          block = re.search(r'export const BIN_PINS = \{.*?\n\}', source, re.S)
+          if not block: raise SystemExit('Não encontrei o bloco BIN_PINS')
+          entries = dict(re.findall(r'"([0-9.]+/(?:arm64|x64))": "([0-9a-f]{64})"', block.group(0)))
+          entries[f'{upstream}/arm64'] = arm64
+          entries[f'{upstream}/x64'] = x64
+          ordered = sorted(entries.items(), key=lambda item: tuple(map(int, item[0].split('/')[0].split('.'))))
+          lines = ['export const BIN_PINS = {'] + [f'  "{key}": "{value}",' for key, value in ordered] + ['}']
+          integrity_path.write_text(source[:block.start()] + '\n'.join(lines) + source[block.end():])
+
+          history_path = pathlib.Path('RELEASE-HISTORY.md')
+          history = history_path.read_text()
+          marker = '\n---\n\n'
+          entry = f'# v{newver} ({datetime.date.today().isoformat()})\nUpstream: opencode v{upstream}\n\n- sync: upstream opencode {upstream}\n\n---\n\n'
+          pos = history.find(marker)
+          if pos >= 0: history = history[:pos + len(marker)] + entry + history[pos + len(marker):]
+          else: history = history.rstrip() + '\n\n' + entry
+          history_path.write_text(history)
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json lib/integrity.mjs RELEASE-HISTORY.md
           git commit -m "sync: upstream opencode $UP"
           git tag "v$NEWVER"
-          git push
+          git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v$NEWVER"
-          # GITHUB_TOKEN tidak pernah memicu workflow via push-tag (aturan anti-rekursi GitHub),
-          # jadi release dipicu eksplisit via workflow_dispatch (pengecualian resmi).
-          gh workflow run release.yml --ref "v$NEWVER"
-          echo "tag v$NEWVER didorong + release.yml di-dispatch -> 6 artefak dibangun"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "v$NEWVER"
+          echo "Release v$NEWVER disparada no repositório $GITHUB_REPOSITORY."
           echo "synced=true" >> "$GITHUB_OUTPUT"
-
-      - name: setup-node untuk auth registry npm (.npmrc)
-        if: steps.sync.outputs.synced == 'true'
-        uses: actions/setup-node@v4
-        with: { node-version: 20, registry-url: "https://registry.npmjs.org" }
-      - name: publish npm (kalau NPM_TOKEN dipasang)
-        if: steps.sync.outputs.synced == 'true'
-        env: { NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}" }
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "NPM_TOKEN belum dipasang — skip publish"; exit 0; fi
-          npm publish --access public || echo "publish gagal — cek manual"
-      - name: publish ke GitHub Packages
-        if: steps.sync.outputs.synced == 'true'
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: |
-          echo "//npm.pkg.github.com/:_authToken=$GH_TOKEN" > .npmrc
-          echo "@nemoobc:registry=https://npm.pkg.github.com" >> .npmrc
-          npm publish --access public || echo "publish GH Packages gagal — cek manual"

@@ -3,7 +3,7 @@
 #   1. opencode-termux-installer.sh            — bootstrap tanpa Node
 #   2. opencode-termux-<v>-aarch64.tar.gz      — bundle offline arm64
 #   3. opencode-termux-<v>-x86_64.tar.gz       — bundle offline x64
-#   4. nemoobc-opencode-termux-<v>.tgz         — paket npm
+#   4. opencode-termux.tgz              — paket npm
 #   5. opencode-config.zip                     — paket config
 #   6. SHA256SUMS.txt                          — checksum semua di atas
 set -euo pipefail
@@ -28,6 +28,9 @@ OCX_ARCH="$HOST_ARCH" OCX_FORCE=1 node install.mjs >/dev/null
 
 echo "== paket npm =="
 npm pack --pack-destination "$OUT" >/dev/null
+PACKED=$(basename "$(ls "$OUT"/*.tgz | head -n 1)")
+[ -n "$PACKED" ] || { echo "tarball npm não encontrado" >&2; exit 1; }
+mv "$OUT/$PACKED" "$OUT/opencode-termux.tgz"
 
 echo "== paket config =="
 zip -qr "$OUT/opencode-config.zip" config

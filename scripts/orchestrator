@@ -6,7 +6,7 @@
 set -euo pipefail
 if ! command -v opencode-termux >/dev/null 2>&1; then
   echo "[orchestrator] opencode-termux tidak ada di PATH — install dulu:" >&2
-  echo "  npm install -g @nemoobc/opencode-termux" >&2
+  echo "  npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz" >&2
   exit 1
 fi
 exec opencode-termux "$@"

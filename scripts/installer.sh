@@ -6,7 +6,7 @@
 set -eu
 
 VERSION="@VERSION@"
-REPO="nemoobc/opencode-termux"
+REPO="AngelordX/opencode-termux"
 BASE="https://github.com/$REPO/releases/download/v$VERSION"
 
 say() { printf '[opencode-termux] %s\n' "$*"; }
