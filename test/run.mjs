@@ -18,6 +18,7 @@ import { acquireLock } from "../lib/lock.mjs"
 const E2E = process.env.OCX_E2E === "1" || process.argv.includes("--e2e")
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
+const RELEASE_TAR_TRANSFORM = String.raw`s|^\(bin\|lib\|vendor\|config\|LICENSE\|README\.md\)\(/.*\)\?$|opencode-termux/\1\2|`
 let pass = 0, fail = 0
 const failures = []
 // rantai promise agar test async tetap berurutan & kegagalannya tertangkap
@@ -135,10 +136,29 @@ t("skrip rilis: sintaks valid & pola penting ada", () => {
   for (const need of ["aarch64", "x86_64", "npm pack", "opencode-termux.tgz", "SHA256SUMS.txt", "-eq 6"]) {
     ok(b.includes(need), `build-release kurang "${need}"`)
   }
+  ok(b.includes(`--transform '${RELEASE_TAR_TRANSFORM}'`), "build do tar não preserva caminhos dos symlinks")
   const i = read("scripts/installer.sh")
   ok(i.includes("AngelordX/opencode-termux"), "installer aponta para o repositório errado")
   ok(i.includes("@VERSION@"), "placeholder versi hilang")
   ok(i.includes("mode offline"), "mode offline hilang")
+  ok(i.includes('LD_PRELOAD= "$LOADER"'), "patcher musl herda LD_PRELOAD")
+  ok(i.includes('LD_PRELOAD= LD_LIBRARY_PATH="$VENDOR" "$OC" --version'), "validação direta de OpenCode herda LD_PRELOAD")
+})
+t("bundle release: destinos de symlink permanecem relativos após strip-components", () => {
+  const tmp = fs.mkdtempSync(path.join(root, ".build-tar-test-"))
+  try {
+    const src = path.join(tmp, "src"), out = path.join(tmp, "out")
+    fs.mkdirSync(path.join(src, "vendor"), { recursive: true })
+    fs.mkdirSync(out, { recursive: true })
+    fs.writeFileSync(path.join(src, "vendor", "libstdc++.so.6.0.34"), "fixture")
+    fs.symlinkSync("libstdc++.so.6.0.34", path.join(src, "vendor", "libstdc++.so.6"))
+    const archive = path.join(tmp, "bundle.tar.gz")
+    execFileSync("tar", ["czf", archive, `--transform=${RELEASE_TAR_TRANSFORM}`, "-C", src, "vendor"], { stdio: "pipe" })
+    execFileSync("tar", ["xzf", archive, "-C", out, "--strip-components=1"], { stdio: "pipe" })
+    const link = path.join(out, "vendor", "libstdc++.so.6")
+    ok(fs.readlinkSync(link) === "libstdc++.so.6.0.34", `destino do symlink foi alterado: ${fs.readlinkSync(link)}`)
+    ok(fs.existsSync(link), "symlink extraído está quebrado")
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 })
 
 // ===== 6. prebuilt loader =====

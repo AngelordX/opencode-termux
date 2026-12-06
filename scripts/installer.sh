@@ -82,15 +82,17 @@ mv "$LIBDIR.new" "$LIBDIR"
 # Bundle menyimpan binary dengan INTERP bawaan (/lib/ld-musl-*.so.1 — tak ada
 # di Termux) atau path CI. Patch ke loader vendor DI SINI (selalu native),
 # interp-only TANPA --set-rpath (terbukti SIGSEGV). Gagal → jalur loader.
+# Termux mengatur LD_PRELOAD untuk termux-exec (Bionic); jangan wariskan ke
+# loader musl, patchelf, atau binary OpenCode yang memakai musl.
 rm -f "$MARK"
 if [ -x "$LOADER" ] && [ -f "$OC" ]; then
   if head -c 65536 "$OC" | grep -aqF "$LOADER"; then
     touch "$MARK"                       # INTERP sudah menunjuk lokasi final
   elif [ -x "$PATCHER" ]; then
     say "patch PT_INTERP ke loader vendor (first-run)…"
-    if "$LOADER" --library-path "$VENDOR" "$PATCHER" \
+    if LD_PRELOAD= "$LOADER" --library-path "$VENDOR" "$PATCHER" \
          --set-interpreter "$LOADER" "$OC" 2>/dev/null \
-       && LD_LIBRARY_PATH="$VENDOR" "$OC" --version >/dev/null 2>&1; then
+       && LD_PRELOAD= LD_LIBRARY_PATH="$VENDOR" "$OC" --version >/dev/null 2>&1; then
       touch "$MARK"
       say "✅ binary dipatch (interp-only, tanpa RPATH)"
     else

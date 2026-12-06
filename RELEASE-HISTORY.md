@@ -2,6 +2,13 @@
 
 ---
 
+# v1.20.28 (2026-12-05)
+Upstream: opencode v2.4.5
+
+- fix: limpar LD_PRELOAD do Termux em execuções musl do instalador e validar patcher, PT_INTERP, smoke e rollback em drill offline
+
+---
+
 # v1.20.27 (2026-12-05)
 Upstream: opencode v2.4.5
 

@@ -19,7 +19,7 @@ for ARCH in arm64 x64; do
   echo "-- build $ARCH ($NAME)"
   OCX_ARCH="$ARCH" OCX_FORCE=1 OCX_SKIP_SMOKE=1 node install.mjs >/dev/null
   tar czf "$OUT/opencode-termux-$VER-$NAME.tar.gz" \
-    --transform "s|^|opencode-termux/|" \
+    --transform 's|^\(bin\|lib\|vendor\|config\|LICENSE\|README\.md\)\(/.*\)\?$|opencode-termux/\1\2|' \
     bin lib vendor config LICENSE README.md
 done
 # pastikan vendor kembali ke arsitektur mesin ini untuk pemakaian lokal
