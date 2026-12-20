@@ -497,13 +497,20 @@ t("install.mjs: arquitetura deriva de process.arch (sem assumir arm64)", () => {
   ok(c.includes('process.arch === "x64" ? "x64" : "arm64"'), "ARCH não deriva de process.arch")
   ok(!c.includes('log("auto-install config dilewati:", e.message)'), "log de config perde e.message")
 })
-t("sync-upstream: sem dispatch duplicado após push da tag; release com concurrency", () => {
+t("sync-upstream: dispatch explícito da release (push com GITHUB_TOKEN não dispara workflow)", () => {
   const y = read(".github/workflows/sync-upstream.yml")
   const dispatches = (y.match(/gh workflow run release\.yml/g) || []).length
-  ok(dispatches === 1, `sync dispara release.yml ${dispatches}x (tag push já dispara; só o caso release ausente deve)`)
+  ok(dispatches === 2, `sync dispara release.yml ${dispatches}x (esperado 2: reparo de release ausente + após push da tag)`)
+  // O dispatch pós-bump precisa vir DEPOIS do push da tag: push com
+  // GITHUB_TOKEN não dispara workflows, workflow_dispatch é a exceção.
+  const tagPush = y.indexOf('git push origin "v$NEWVER"')
+  ok(tagPush >= 0 && y.lastIndexOf("gh workflow run release.yml") > tagPush, "sem dispatch após o push da tag; a release nunca nasce")
   ok(y.includes("opencode-termux.tgz"), "sync não repara release sem o pacote npm")
   const r = read(".github/workflows/release.yml")
   ok(/concurrency:/.test(r) && r.includes("cancel-in-progress: false"), "release.yml sem concurrency")
+  // Grupo fixo: tag push e dispatch têm refs diferentes; com github.ref no
+  // grupo, uma duplicidade (ex.: push via PAT) rodaria em paralelo.
+  ok(/group:\s*release\s*$/m.test(r), "concurrency do release.yml não é de grupo fixo")
 })
 
 // ===== 9. E2E opsional (--e2e atau OCX_E2E=1) =====

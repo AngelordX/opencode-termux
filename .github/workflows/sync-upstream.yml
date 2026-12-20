@@ -136,7 +136,12 @@ jobs:
           git tag "v$NEWVER"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v$NEWVER"
-          # Sem dispatch manual aqui: o push da tag v* já dispara release.yml.
-          # Disparar de novo gerava build duplicado e race no upload --clobber.
-          echo "Tag v$NEWVER enviada; release.yml será disparado pelo push da tag."
+          # Push feito com GITHUB_TOKEN NÃO dispara workflows (anti-recursão do
+          # GitHub): sem o dispatch abaixo, a tag sobe e a release nunca nasce.
+          # workflow_dispatch é a exceção permitida ao GITHUB_TOKEN.
+          # Se um dia o push usar PAT, o push da tag também dispararia o
+          # release.yml; o concurrency de grupo fixo lá serializa os dois e o
+          # segundo só reenvia os mesmos artefatos com --clobber.
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          echo "Tag v$NEWVER enviada e release.yml disparado via workflow_dispatch."
           echo "synced=true" >> "$GITHUB_OUTPUT"

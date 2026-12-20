@@ -8,8 +8,11 @@ on:
 permissions:
   contents: write
 
+# Grupo fixo (sem github.ref): tag push e workflow_dispatch têm refs
+# diferentes e cairiam em grupos distintos, rodando em paralelo e disputando
+# o upload --clobber. Grupo único serializa qualquer duplicidade.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
