@@ -14,24 +14,48 @@ const bin = path.join(vendor, "opencode")
 const PKG = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 const PREFIX = process.env.TERMUX_PREFIX || "/data/data/com.termux/files/usr"
 
+function readyAt(pkgRoot) {
+  return fs.existsSync(path.join(pkgRoot, "vendor", "ld-musl.so")) &&
+    fs.existsSync(path.join(pkgRoot, "vendor", "opencode"))
+}
+
 function ready() {
-  return fs.existsSync(loader) && fs.existsSync(bin)
+  return readyAt(root)
 }
 
 // Auto-heal: se o postinstall foi pulado/bloqueado, instala agora.
-function heal() {
-  if (ready()) return true
+// pkgRoot é a pasta DO PACOTE a curar — no update é a instalação global,
+// nunca a pasta de onde o comando foi chamado (ex.: um clone do repo).
+function healAt(pkgRoot) {
+  if (readyAt(pkgRoot)) return true
   console.log("[opencode-termux] vendor ainda não existe — rodando o instalador…")
-  const r = spawnSync(process.execPath, [path.join(root, "install.mjs")], {
+  const r = spawnSync(process.execPath, [path.join(pkgRoot, "install.mjs")], {
     stdio: "inherit",
     env: process.env,
   })
-  if (r.status !== 0 || !ready()) {
+  if (r.status !== 0 || !readyAt(pkgRoot)) {
     console.error("[opencode-termux] instalação do bundle falhou. Tente manualmente:")
     console.error("  npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
     return false
   }
   return true
+}
+
+function heal() {
+  return healAt(root)
+}
+
+// Pasta do pacote na instalação global do npm — é ela que o update instala
+// e que precisa ter o vendor curado/verificado.
+function globalPackageRoot(env) {
+  const candidates = []
+  if (process.env.OCX_GLOBAL_ROOT) candidates.push(process.env.OCX_GLOBAL_ROOT)
+  const r = spawnSync("npm", ["root", "-g"], { encoding: "utf8", env })
+  if (!r.error && r.status === 0 && r.stdout.trim())
+    candidates.push(path.join(r.stdout.trim(), "@nemoobc", "opencode-termux"))
+  candidates.push(path.join(PREFIX, "lib", "node_modules", "@nemoobc", "opencode-termux"))
+  candidates.push("/usr/local/lib/node_modules/@nemoobc/opencode-termux")
+  return candidates.find(c => fs.existsSync(path.join(c, "package.json"))) || null
 }
 
 // Correção de DNS: o musl do nosso build lê a config do prefixo do Termux —
@@ -190,12 +214,21 @@ async function cmdUpdate() {
     return 1
   }
   // npm pode sair 0 sem rodar o postinstall (script bloqueado) ou sem
-  // reinstalar a mesma versão — só é sucesso se o vendor existir de fato.
-  if (!ready()) {
-    console.log("[opencode-termux] vendor ausente após o npm — tentando instalar o binário (auto-heal)…")
-    heal()
+  // reinstalar a mesma versão — só é sucesso se o vendor DA INSTALAÇÃO
+  // GLOBAL existir de fato. Curar/verificar `root` aqui era o bug: rodando
+  // de um clone, o heal instalava o vendor no clone e a global ficava sem.
+  const globalRoot = globalPackageRoot(env)
+  if (!globalRoot) {
+    console.error("[opencode-termux] ❌ update incompleto: não achei o pacote na instalação global do npm.")
+    console.error("[opencode-termux] Rode manualmente no Termux:")
+    console.error(`  npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux ${tarball}`)
+    return 1
   }
-  if (!ready()) {
+  if (!readyAt(globalRoot)) {
+    console.log("[opencode-termux] vendor ausente após o npm — tentando instalar o binário (auto-heal)…")
+    healAt(globalRoot)
+  }
+  if (!readyAt(globalRoot)) {
     console.error("[opencode-termux] ❌ update incompleto: o pacote instalou, mas o binário (vendor/) não existe.")
     console.error("[opencode-termux] Rode manualmente no Termux:")
     console.error(`  npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux ${tarball}`)

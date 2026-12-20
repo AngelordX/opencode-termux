@@ -2,6 +2,19 @@
 
 ---
 
+# v1.20.35 (2026-12-19)
+Upstream: opencode v2.6.4
+
+- fix: `update` cura e verifica o vendor da instalação global do npm
+  (`npm root -g`), não da pasta de onde foi chamado — rodando de um clone,
+  o auto-heal instalava o vendor no clone e declarava sucesso com a
+  instalação global sem binário (confirmado em teste real no Termux).
+- fix: drill do instalador offline atualizado para as mensagens em pt-BR
+  (o workflow test falhava no job structure) e extração do bundle com
+  `--no-same-owner`.
+
+---
+
 # v1.20.34 (2026-12-19)
 Upstream: opencode v2.6.4
 

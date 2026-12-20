@@ -65,7 +65,7 @@ say "instalando em $LIBDIR…"
 mkdir -p "$BINDIR"
 rm -rf "$LIBDIR.new"
 mkdir -p "$LIBDIR.new"
-tar xzf "$WORK/bundle.tar.gz" -C "$LIBDIR.new" --strip-components=1
+tar xzf "$WORK/bundle.tar.gz" -C "$LIBDIR.new" --strip-components=1 --no-same-owner
 
 VENDOR="$LIBDIR/vendor"
 OC="$VENDOR/opencode"

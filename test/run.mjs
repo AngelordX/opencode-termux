@@ -445,8 +445,18 @@ t("update: instala com --allow-remote + --allow-scripts + --force e verifica ven
   ok(upd.includes('"--allow-scripts=@nemoobc/opencode-termux"'), "cmdUpdate sem --allow-scripts (npm 12 bloqueia postinstall)")
   ok(upd.includes('"--allow-remote=root"'), "cmdUpdate sem --allow-remote=root (npm 12 recusa tarball por URL: EALLOWREMOTE)")
   ok(upd.includes('"--force"'), "cmdUpdate sem --force (mesma versão pode não reinstalar)")
-  ok(/if \(!ready\(\)\)/.test(upd) && upd.includes("heal()"), "cmdUpdate não verifica vendor/heal após o npm")
+  ok(/if \(!readyAt\(globalRoot\)\)/.test(upd) && upd.includes("healAt(globalRoot)"), "cmdUpdate não verifica vendor/heal da instalação global após o npm")
   ok(upd.includes("update incompleto"), "cmdUpdate declara sucesso sem vendor")
+})
+t("update: cura a instalação global, não a pasta de onde foi chamado (clone)", () => {
+  const b = read("bin/opencode-termux.js")
+  const upd = b.split("async function cmdUpdate()")[1].split("function cmdDoctor()")[0]
+  ok(b.includes('"root", "-g"'), "globalPackageRoot não usa npm root -g")
+  ok(upd.includes("globalPackageRoot(env)"), "cmdUpdate não localiza o pacote global")
+  ok(!upd.includes("heal()") && !/!ready\(\)/.test(upd),
+    "cmdUpdate ainda cura/verifica o root local (bug: vendor instalado no clone, global sem binário)")
+  ok(b.includes("function healAt(pkgRoot)") && b.includes('path.join(pkgRoot, "install.mjs")'),
+    "healAt não roda o install.mjs do pacote alvo")
 })
 t("version: binário ausente = exit 1 (não mascara instalação quebrada)", () => {
   const b = read("bin/opencode-termux.js")
