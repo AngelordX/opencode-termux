@@ -78,6 +78,14 @@ t("docs: panduan instalasi ada & tertaut dari README", () => {
   ok(/FAQ/.test(g), "bagian FAQ hilang")
   ok(read("README.md").includes("docs/INSTALACAO.md"), "README tidak menautkan panduan")
 })
+t("docs: avisam postinstall bloqueado mesmo com flags + auto-heal", () => {
+  for (const f of ["README.md", "docs/INSTALACAO.md"]) {
+    const d = read(f)
+    ok(d.includes("install scripts blocked"), f + " sem aviso de postinstall bloqueado")
+    ok(d.includes("auto-heal completa a instalação"), f + " sem auto-heal")
+    ok(!/versões preservadas|release antiga/.test(d), f + " promete release antiga")
+  }
+})
 
 // ===== 4. config =====
 t("config/opencode.json: valid, ada $schema & model", () => {

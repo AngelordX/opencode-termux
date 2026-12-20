@@ -32,7 +32,7 @@ npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-ter
 
 O instalador baixa o binário oficial do opencode (v2: pin **sha256** + gzip + checagem ELF; v1: **sha512** do registry), prepara loader musl + libstdc++/libgcc, ajusta o DNS sem root e roda um smoke test. O bundle é montado em staging: se falhar, a instalação antiga volta intacta (rollback). Leva ± 1 minuto numa rede normal.
 
-> **Importante (npm ≥ 12):** o npm 12 bloqueia baixar pacote de URL (`EALLOWREMOTE` — liberado por `--allow-remote=root`) e rodar o `postinstall` sem aprovação (liberado por `--allow-scripts=@nemoobc/opencode-termux`, só este pacote; npm antigo ignora as flags). Instalou sem elas? Rode o comando acima de novo, ou `opencode-termux update` — o auto-heal completa o `vendor/` na primeira execução.
+> **Importante (npm ≥ 12):** o npm 12 bloqueia baixar pacote de URL (`EALLOWREMOTE` — liberado por `--allow-remote=root`) e rodar o `postinstall` sem aprovação. **Mesmo com as flags, o npm pode bloquear o `postinstall`** e mostrar um aviso do tipo "install scripts blocked" — isso é esperado, não é erro seu: o pacote instala sem o binário (`vendor/`). Rode `opencode-termux --version` (ou `opencode-termux update`) em seguida que o **auto-heal completa a instalação**. npm antigo ignora as flags.
 
 ### Alternativa sem instalação global
 
@@ -52,11 +52,11 @@ Para celular com dificuldade com `npm` (ou preparar o pacote no PC e transferir)
    sh opencode-termux-installer.sh
    ```
 
-O instalador detecta o bundle offline ao lado dele automaticamente — sem internet, sem Node.js; confira o checksum via `SHA256SUMS.txt`.
+O instalador detecta o bundle offline ao lado dele automaticamente — sem internet, sem Node.js; confira o checksum via `SHA256SUMS.txt`. Sem o bundle ao lado, ele baixa os arquivos sozinho (modo online) e precisa de `curl` ou `wget` instalado: `pkg install curl`.
 
 ### **Instalação por artefato (GitHub Releases)**
 
-Todos os arquivos vêm das **[Releases](https://github.com/AngelordX/opencode-termux/releases)**. Troque `{v}` pela versão (ex.: `1.20.34`) e `-aarch64` por `-x86_64` em emulador/PC. **Verifique antes de usar:** `sha256sum -c SHA256SUMS.txt`.
+Todos os arquivos vêm das **[Releases](https://github.com/AngelordX/opencode-termux/releases)**. Troque `{v}` pela versão da release mais recente (ex.: `1.20.36`; só ela fica disponível) e `-aarch64` por `-x86_64` em emulador/PC. **Verifique antes de usar:** `sha256sum -c SHA256SUMS.txt`.
 
 | # | Artefato | Como instalar / usar |
 |---|---------|----------------------|
@@ -75,7 +75,7 @@ sha256sum -c SHA256SUMS.txt          # tudo deve dar 'OK'
 sh opencode-termux-installer.sh       # usa o bundle -aarch64 ao lado
 ```
 
-> ⚠️ O artefato `.deb` foi removido desde a v1.20.3 (foco em npm + installer.sh + bundle). Precisa do `.deb`? Pegue de uma release antiga.
+> ⚠️ O artefato `.deb` foi removido desde a v1.20.3 (foco em npm + installer.sh + bundle) e não é mais distribuído; só a release mais recente fica disponível.
 
 ## 4️⃣ Verificação
 

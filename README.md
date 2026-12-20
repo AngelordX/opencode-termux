@@ -91,7 +91,7 @@ opencode-termux (shim Node)
 
 ---
 
-## 📦 **Artefatos da release (6 — todas as versões preservadas)**
+## 📦 **Artefatos da release (6 — só a release mais recente fica disponível)**
 
 | Arquivo | Formato | Alvo | Descrição |
 |------|--------|--------|-----------|
@@ -113,9 +113,12 @@ npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-ter
 opencode-termux --version
 ```
 
-> ⚠️ **Importante (npm ≥ 12):** o npm 12 bloqueia por padrão baixar pacote de URL (`EALLOWREMOTE`, liberado por `--allow-remote=root`) e rodar scripts de instalação (`postinstall`, liberado por `--allow-scripts=@nemoobc/opencode-termux`). Sem as flags, ou falha ou instala sem o binário (`vendor/`) saindo com sucesso. npm antigo ignora as flags. Já instalou sem elas e o `version` diz binário não instalado? Rode o comando acima de novo.
+> ⚠️ **Importante (npm ≥ 12):** o npm 12 bloqueia por padrão baixar pacote de URL (`EALLOWREMOTE`, liberado por `--allow-remote=root`) e rodar scripts de instalação (`postinstall`). **Mesmo com as flags, o npm pode bloquear o `postinstall`** e mostrar um aviso do tipo "install scripts blocked" — isso é esperado, não é erro seu: o pacote instala sem o binário (`vendor/`). Rode `opencode-termux --version` (ou `opencode-termux update`) em seguida que o **auto-heal completa a instalação**. Sem as flags, ou falha ou instala sem o binário saindo com sucesso. npm antigo ignora as flags.
 
 ### **Offline (sem Node.js / sem internet)**
+
+> ℹ️ Sem o bundle ao lado, o `installer.sh` baixa os arquivos sozinho (modo online) e precisa de `curl` ou `wget`: `pkg install curl`.
+
 ```bash
 # Baixe das GitHub Releases: opencode-termux-installer.sh,
 # opencode-termux-{v}-aarch64.tar.gz e SHA256SUMS.txt (opcional)
@@ -136,7 +139,7 @@ sh opencode-termux-installer.sh
 
 > **Sempre verifique antes:** `sha256sum -c SHA256SUMS.txt`.
 
-O `.deb` foi removido na v1.20.3 (foco em npm + installer.sh + bundle); pegue de release antiga se precisar.
+O `.deb` foi removido na v1.20.3 (foco em npm + installer.sh + bundle) e não é mais distribuído; só a release mais recente fica disponível.
 
 ---
 
@@ -241,7 +244,7 @@ Fork → branch → commit convencional (`feat:`/`fix:`/`docs:`/`chore:`) → pu
 | Link | Descrição |
 |------|-----------|
 | [GitHub Repo](https://github.com/AngelordX/opencode-termux) | Código e issues |
-| [GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) | Artefatos preservados |
+| [GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) | Artefatos da release mais recente |
 | [Release mais recente](https://github.com/AngelordX/opencode-termux/releases/latest) | Instalação |
 | [opencode-ai (upstream)](https://github.com/anomalyco/opencode) | **Fonte original — crédito principal** |
 | [opencode.ai](https://opencode.ai) | Docs upstream |

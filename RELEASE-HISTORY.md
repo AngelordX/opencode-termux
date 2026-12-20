@@ -2,6 +2,19 @@
 
 ---
 
+# v1.20.36 (2026-12-19)
+Upstream: opencode v2.6.4
+
+- docs: README e guia avisam que, mesmo com `--allow-scripts`, o npm 12
+  pode bloquear o `postinstall` (aviso "install scripts blocked" é
+  esperado) e que `opencode-termux --version`/`update` completa a
+  instalação via auto-heal.
+- docs: removidas referências a releases antigas preservadas e ao `.deb`
+  de release antiga (só a release mais recente fica disponível);
+  pré-requisito `curl`/`wget` da rota online do `installer.sh` listado.
+
+---
+
 # v1.20.35 (2026-12-19)
 Upstream: opencode v2.6.4
 
