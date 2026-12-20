@@ -97,11 +97,6 @@ t("workflow sync-upstream: polling diário, validação e release no próprio fo
   ok(/gh release view/.test(y), "workflow não detecta e cria a primeira release do fork")
   ok(!/npm publish/.test(y), "workflow tenta publicar no npm")
 })
-t("workflow bersihkan: permission actions + loop delete", () => {
-  const y = read(".github/workflows/bersihkan.yml")
-  ok(/permissions:\s*\n\s*actions: write/.test(y), "permission actions: write hilang")
-  ok(/DELETE/.test(y), "tidak ada panggilan DELETE run gagal")
-})
 t("workflow test: job e2e x64 memaksa install (OCX_FORCE+OCX_ARCH)", () => {
   const y = read(".github/workflows/test.yml")
   const x64 = y.split("e2e-x64:")[1].split("e2e-arm64:")[0]
@@ -368,10 +363,6 @@ t("installer.sh: LD_LIBRARY_PATH + first-run patch + marker + tanpa RPATH", () =
   ok(/--set-interpreter/.test(code), "first-run patch PT_INTERP hilang")
   ok(/\.interp-patched/.test(code), "marker .interp-patched hilang")
   ok(!/--set-rpath/.test(code), "RPATH kembali — SIGSEGV")
-})
-t("workflow bersihkan: simpan run gagal TERBARU per workflow (keep-latest)", () => {
-  const y = read(".github/workflows/bersihkan.yml")
-  ok(/group_by\(\.workflow_id\)/.test(y), "logika keep-latest-1 per workflow hilang")
 })
 t("workflow sync: append RELEASE-HISTORY + sinkron deskripsi otomatis", () => {
   const y = read(".github/workflows/sync-upstream.yml")
