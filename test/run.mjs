@@ -78,6 +78,11 @@ t("docs: panduan instalasi ada & tertaut dari README", () => {
   ok(/FAQ/.test(g), "bagian FAQ hilang")
   ok(read("README.md").includes("docs/INSTALACAO.md"), "README tidak menautkan panduan")
 })
+t("msgpatch: abertura sem log de patch aplicado (silencioso, warn mantido)", () => {
+  const bin = read("bin/opencode-termux.js")
+  ok(bin.includes("log: () => {}"), "patchUpdateMsg ainda loga cada patch aplicado")
+  ok(bin.includes("warn: m =>"), "warn de drift do msgpatch sumiu")
+})
 t("docs: avisam postinstall bloqueado mesmo com flags + auto-heal", () => {
   for (const f of ["README.md", "docs/INSTALACAO.md"]) {
     const d = read(f)

@@ -159,7 +159,7 @@ function patchUpdateMsg() {
     patchBinaryMessages({
       bin,
       marker: MSG_MARKER,
-      log: m => console.log(`[opencode-termux] ${m}`),
+      log: () => {}, // patch de mensagem é rotina: sem log a cada abertura (warn de drift continua)
       warn: m => console.warn(`[opencode-termux] ⚠️ ${m}`),
     });
   } catch (e) {

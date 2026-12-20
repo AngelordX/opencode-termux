@@ -225,7 +225,7 @@ npm install --allow-scripts=@nemoobc/opencode-termux
 
 ## 📦 **Versões e releases**
 
-[GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) (todas as versões + 6 artefatos) · [RELEASE-HISTORY.md](RELEASE-HISTORY.md)
+[GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) (release mais recente + 6 artefatos) · [RELEASE-HISTORY.md](RELEASE-HISTORY.md)
 
 **Esquema:** `1.20.<patch>`; upstream no campo `opencodeUpstream` do `package.json`. O `sync-upstream` diário valida binários, atualiza pins/versão, faz commit/tag e inicia `release.yml`. Nada vai para o npm. Habilite Actions com **Read and write permissions**. Atualização manual: incremente `version`, crie tag `vX.Y.Z` e envie.
 
