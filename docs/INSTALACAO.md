@@ -119,7 +119,7 @@ Obs.: o serviço iniciado pela TUI desliga junto com ela — para a web UI conti
 
 ## 6️⃣ Update e uninstall
 
-Depois de enviar as alterações ao seu repositório, habilite GitHub Actions e configure `Settings → Actions → General → Workflow permissions` como `Read and write permissions`. Execute `sync-upstream` uma vez em Actions para gerar a primeira release. As próximas versões serão detectadas e publicadas diariamente.
+Depois de enviar as alterações ao seu repositório, habilite GitHub Actions e configure `Settings → Actions → General → Workflow permissions` como `Read and write permissions`. Execute `sync-upstream` uma vez em Actions para gerar a primeira release. As próximas versões serão detectadas e publicadas automaticamente (verificação 4x ao dia).
 
 ```bash
 opencode-termux update                        # reinstala a última release do GitHub

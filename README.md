@@ -47,9 +47,9 @@ Este pacote **não** traz agent, command nem skill do opencode — para o seu am
 
 ## 🔄 **Sync upstream automático**
 
-O workflow `.github/workflows/sync-upstream.yml` verifica diariamente a versão estável de `@opencode/cli` no registry oficial do OpenCode. Quando encontra uma nova versão, baixa os binários oficiais ARM64 e x64, valida gzip e arquitetura ELF, calcula os SHA-256 e atualiza os pins. Depois incrementa a versão deste pacote, registra o histórico, cria uma tag e dispara o build da release neste repositório. Se ainda não houver uma release inicial, o workflow também a cria com o pin configurado.
+O workflow `.github/workflows/sync-upstream.yml` verifica 4 vezes ao dia a versão estável de `@opencode/cli` no registry oficial do OpenCode. Quando encontra uma nova versão, baixa os binários oficiais ARM64 e x64, valida gzip e arquitetura ELF, calcula os SHA-256 e atualiza os pins. Depois incrementa a versão deste pacote, registra o histórico, cria uma tag e dispara o build da release neste repositório. Se ainda não houver uma release inicial, o workflow também a cria com o pin configurado.
 
-A distribuição é feita apenas pelas **GitHub Releases de `AngelordX/opencode-termux`**. O workflow não publica no npm e não usa secrets npm. Depois de enviar o fork, habilite Actions e configure Settings → Actions → General → Workflow permissions como **Read and write permissions**. Execute `sync-upstream` manualmente uma vez; ele cria a primeira release se ela ainda não existir. Depois disso, a verificação diária acompanha novas versões automaticamente.
+A distribuição é feita apenas pelas **GitHub Releases de `AngelordX/opencode-termux`**. O workflow não publica no npm e não usa secrets npm. Depois de enviar o fork, habilite Actions e configure Settings → Actions → General → Workflow permissions como **Read and write permissions**. Execute `sync-upstream` manualmente uma vez; ele cria a primeira release se ela ainda não existir. Depois disso, a verificação 4x ao dia acompanha novas versões automaticamente.
 
 ---
 
@@ -227,7 +227,7 @@ npm install --allow-scripts=@nemoobc/opencode-termux
 
 [GitHub Releases](https://github.com/AngelordX/opencode-termux/releases) (release mais recente + 6 artefatos) · [RELEASE-HISTORY.md](RELEASE-HISTORY.md)
 
-**Esquema:** `1.20.<patch>`; upstream no campo `opencodeUpstream` do `package.json`. O `sync-upstream` diário valida binários, atualiza pins/versão, faz commit/tag e inicia `release.yml`. Nada vai para o npm. Habilite Actions com **Read and write permissions**. Atualização manual: incremente `version`, crie tag `vX.Y.Z` e envie.
+**Esquema:** `1.20.<patch>`; upstream no campo `opencodeUpstream` do `package.json`. O `sync-upstream` (4x ao dia) valida binários, atualiza pins/versão, faz commit/tag e inicia `release.yml`. Nada vai para o npm. Habilite Actions com **Read and write permissions**. Atualização manual: incremente `version`, crie tag `vX.Y.Z` e envie.
 
 ---
 

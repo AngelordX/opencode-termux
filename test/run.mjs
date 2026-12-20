@@ -100,9 +100,9 @@ t("config/opencode.json: valid, ada $schema & model", () => {
 })
 
 // ===== 5. workflows =====
-t("workflow sync-upstream: polling diário, validação e release no próprio fork", () => {
+t("workflow sync-upstream: polling 4x ao dia, validação e release no próprio fork", () => {
   const y = read(".github/workflows/sync-upstream.yml")
-  ok(/cron: "17 6 \* \* \*"/.test(y), "polling diário ausente")
+  ok(/cron: "17 0,6,12,18 \* \* \*"/.test(y), "polling 4x ao dia ausente")
   ok(/registry\.npmjs\.org\/@opencode/.test(y), "fonte oficial @opencode/cli não consultada")
   ok(/HASH_ARM64/.test(y) && /HASH_X64/.test(y), "hashes das duas arquiteturas não são registrados")
   ok(/BIN_PINS/.test(y), "pins SHA-256 não são atualizados")
