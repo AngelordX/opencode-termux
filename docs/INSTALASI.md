@@ -28,7 +28,7 @@ node --version   # harus >= 18
 ## 3️⃣ Instalasi
 
 ```bash
-npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
+npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
 ```
 
 Installer otomatis: mengunduh binary resmi opencode (v2: pin **sha256** +
@@ -37,18 +37,17 @@ libstdc++/libgcc, membetulkan DNS tanpa root, lalu menjalankan smoke test.
 Bundle dirakit di staging: kalau gagal, instalasi lama dikembalikan utuh
 (rollback). Selesai dalam ± 1 menit di jaringan normal.
 
-> **Muncul warning `install-scripts`?** Izinkan sekali, lalu ulangi:
-> ```bash
-> npm config set allow-scripts=@nemoobc/opencode-termux --location=user
-> npm rebuild -g @nemoobc/opencode-termux
-> ```
-> Lewat warning ini? Tidak apa — shim akan memasang bundle sendiri saat
-> eksekusi pertama (auto-heal).
+> **Penting (`--allow-scripts`):** npm ≥ 12 bloqueia o `postinstall` sem
+> aprovação e mesmo assim termina com sucesso — o pacote entra, mas o
+> binário (`vendor/`) não é baixado. A flag
+> `--allow-scripts=@nemoobc/opencode-termux` libera só este pacote (npm
+> antigo ignora a flag). Instalou sem ela? Rode o comando de instalação
+> acima de novo, ou `opencode-termux update`.
 
 ### Alternatif tanpa install global
 
 ```bash
-npm exec --yes --package=https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz -- opencode-termux --version
+npm exec --yes --allow-scripts=@nemoobc/opencode-termux --package=https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz -- opencode-termux --version
 ```
 
 ### Alternatif tanpa Node / instalasi offline
@@ -75,7 +74,7 @@ emulator/PC. **Verifikasi dulu sebelum dipakai:** `sha256sum -c SHA256SUMS.txt`.
 
 | # | Artefak | Cara install / pakai |
 |---|---------|----------------------|
-| 1 | `opencode-termux.tgz` | Paket npm. `npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz` |
+| 1 | `opencode-termux.tgz` | Paket npm. `npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz` |
 | 2 | `opencode-termux-{v}-aarch64.tar.gz` | **Bundle offline arm64.** Taruh di folder yang sama dengan installer lalu `sh opencode-termux-installer.sh`. (Manual: `tar xzf ... -C ~/.local/lib/opencode-termux --strip-components=1`) |
 | 3 | `opencode-termux-{v}-x86_64.tar.gz` | Bundle offline untuk emulator/PC x64. Sama seperti #2. |
 | 4 | `opencode-config.zip` | Config default saja. `unzip opencode-config.zip -d ~/.config/opencode` (tidak menimpa `opencode.json` yang sudah ada). |
@@ -154,6 +153,11 @@ rm -rf "$PREFIX/lib/opencode-termux"          # (opsional) hapus bundle lokal
 
 Config dan riwayat di `~/.config/opencode/` tidak disentuh saat uninstall.
 
+> **Métodos de instalação:** via npm, `update`/`version`/`doctor` são do
+> shim Node; via `installer.sh`, o wrapper shell trata os mesmos comandos
+> (`update` usa npm se existir; sem npm, baixe o installer da release mais
+> recente e rode de novo).
+
 ---
 
 ## 🩺 Troubleshooting
@@ -161,12 +165,13 @@ Config dan riwayat di `~/.config/opencode/` tidak disentuh saat uninstall.
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | `tar: not found` saat install | utilitas tar belum ada | `pkg install tar` lalu `opencode-termux update` |
-| `EACCES` / permission denied | salah kaprah pakai sudo | Termux tak punya root — jangan `sudo`; erro de postinstall? execute `npm rebuild -g @nemoobc/opencode-termux` |
+| `EACCES` / permission denied | salah kaprah pakai sudo | Termux tak punya root — jangan `sudo`; erro de postinstall? execute `npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz` |
 | Timeout DNS / host not found | resolv.conf belum terbentuk | jalankan sekali: `opencode-termux` (dibuat otomatis), cek `$PREFIX/etc/resolv.conf` |
 | Web UI minta password / link pair "expired or already used" | password service tak tampil; link pair sekali-pakai & aktif 5 menit | jalankan `opencode-termux pair` (ulang jika kedaluwarsa); password ada di `~/.local/state/opencode/service.json` |
 | `Exec format error` | CPU bukan arm64/x64 | cek `uname -m`; arm32 tidak didukung |
 | Bundle gagal unduh berkali-kali | jaringan operator bermasalah | coba WiFi / ganti DNS hotspot; installer retry 3x otomatis |
 | `integritas gagal` saat install | unduhan korup | jalankan lagi `opencode-termux update` — hash diverifikasi ulang |
+| Instalou mas `version` diz binário não instalado / warning `install-scripts` bloqueado | npm ≥ 12 bloqueou o `postinstall`, então o `vendor/` não foi baixado | Rode `npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz` ou `opencode-termux update` |
 | Node error `fetch is not defined` | Node < 18 | `pkg install nodejs-lts` (yang baru) |
 | Termux dari Play Store crash/versi jadul | build Play Store dihentikan | pindah ke [build F-Droid](https://f-droid.org/en/packages/com.termux/) |
 

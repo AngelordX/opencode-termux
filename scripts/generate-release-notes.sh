@@ -41,7 +41,7 @@ $CHANGELOG
 | SHA256SUMS.txt | checksum semua artefak — verifikasi dulu |
 
 ## 🚀 Instalasi
-- npm:      \`npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\`
+- npm:      \`npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\`
 - offline:  taruh installer + bundle \`-aarch64\` di satu folder lalu
             \`sh opencode-termux-installer.sh\`
 - verifikasi: \`sha256sum -c SHA256SUMS.txt\` (WAJIB sebelum eksekusi)

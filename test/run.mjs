@@ -437,6 +437,58 @@ t("vendor: symlink libc.musl-*.so.1 → ld-musl.so ada (DT_NEEDED terpenuhi)", (
   ok(target === "ld-musl.so", `symlink target salah: ${target}`)
 })
 
+
+// ===== 8d. update/install: allow-scripts + verificação de vendor =====
+t("update: instala com --allow-scripts + --force e verifica vendor depois", () => {
+  const b = read("bin/opencode-termux.js")
+  const upd = b.split("async function cmdUpdate()")[1].split("function cmdDoctor()")[0]
+  ok(upd.includes('"--allow-scripts=@nemoobc/opencode-termux"'), "cmdUpdate sem --allow-scripts (npm 12 bloqueia postinstall)")
+  ok(upd.includes('"--force"'), "cmdUpdate sem --force (mesma versão pode não reinstalar)")
+  ok(/if \(!ready\(\)\)/.test(upd) && upd.includes("heal()"), "cmdUpdate não verifica vendor/heal após o npm")
+  ok(upd.includes("update incompleto"), "cmdUpdate declara sucesso sem vendor")
+})
+t("version: binário ausente = exit 1 (não mascara instalação quebrada)", () => {
+  const b = read("bin/opencode-termux.js")
+  const ver = b.split("function cmdVersion()")[1].split("const KNOWN_ARGS")[0]
+  ok(ver.includes("binary não instalado"), "cmdVersion não sinaliza binário ausente")
+  ok(/return 1/.test(ver), "cmdVersion sai 0 sem binário")
+})
+t("docs/scripts: sem 'npm config set allow-scripts'; comandos da release com --allow-scripts", () => {
+  for (const f of ["README.md", "docs/INSTALASI.md", "scripts/orchestrator",
+                   "scripts/generate-release-notes.sh", "scripts/installer.sh",
+                   "bin/opencode-termux.js"]) {
+    const c = read(f)
+    ok(!c.includes("npm config set allow-scripts"), `${f} ainda ensina npm config set allow-scripts`)
+    for (const line of c.split("\n")) {
+      if (/npm (install|exec)/.test(line) && line.includes("releases/latest/download/opencode-termux.tgz")) {
+        ok(line.includes("--allow-scripts=@nemoobc/opencode-termux"),
+          `${f}: comando de instalação sem --allow-scripts: ${line.trim().slice(0, 90)}`)
+      }
+    }
+  }
+})
+t("installer.sh: wrapper trata version/update/doctor e PREFIX tem default", () => {
+  const i = read("scripts/installer.sh")
+  for (const need of ["version)", "update|upgrade)", "doctor)",
+                      "--allow-scripts=@nemoobc/opencode-termux",
+                      'PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"']) {
+    ok(i.includes(need), `installer.sh sem "${need}"`)
+  }
+})
+t("install.mjs: arquitetura deriva de process.arch (sem assumir arm64)", () => {
+  const c = read("install.mjs")
+  ok(c.includes('process.arch === "x64" ? "x64" : "arm64"'), "ARCH não deriva de process.arch")
+  ok(!c.includes('log("auto-install config dilewati:", e.message)'), "log de config perde e.message")
+})
+t("sync-upstream: sem dispatch duplicado após push da tag; release com concurrency", () => {
+  const y = read(".github/workflows/sync-upstream.yml")
+  const dispatches = (y.match(/gh workflow run release\.yml/g) || []).length
+  ok(dispatches === 1, `sync dispara release.yml ${dispatches}x (tag push já dispara; só o caso release ausente deve)`)
+  ok(y.includes("opencode-termux.tgz"), "sync não repara release sem o pacote npm")
+  const r = read(".github/workflows/release.yml")
+  ok(/concurrency:/.test(r) && r.includes("cancel-in-progress: false"), "release.yml sem concurrency")
+})
+
 // ===== 9. E2E opsional (--e2e atau OCX_E2E=1) =====
 if (E2E) {
   // arsitektur e2e: default x64 (CI ubuntu), override OCX_ARCH untuk host arm64

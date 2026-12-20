@@ -109,10 +109,37 @@ rm -f "$BINDIR/opencode-termux"
 {
   printf '#!/bin/sh\n'
   printf 'LIBDIR=%s\n' "\"$LIBDIR\""
+  printf 'VERSION=%s\n' "\"$VERSION\""
   printf 'export LD_PRELOAD=\n'
   printf 'export LD_LIBRARY_PATH="$LIBDIR/vendor"\n'
   printf 'export TMPDIR="${TMPDIR:-$LIBDIR/tmp}"\n'
   printf 'mkdir -p "$TMPDIR"\n'
+  # Subcomandos do wrapper (instalação via installer.sh não tem o shim Node,
+  # então version/update/doctor são tratados aqui; o resto vai pro binário).
+  printf 'case "${1:-}" in\n'
+  printf '  version)\n'
+  printf '    if [ -x "$LIBDIR/vendor/opencode" ] && [ -x "$LIBDIR/vendor/ld-musl.so" ]; then\n'
+  printf '      BINVER=$("$LIBDIR/vendor/ld-musl.so" --library-path "$LIBDIR/vendor" "$LIBDIR/vendor/opencode" --version 2>/dev/null || echo "não responde")\n'
+  printf '      echo "opencode-termux v$VERSION (binary $BINVER)"\n'
+  printf '      exit 0\n'
+  printf '    fi\n'
+  printf '    echo "opencode-termux v$VERSION (binary não instalado)" >&2\n'
+  printf '    echo "[opencode-termux] binário/vendor ausente — rode: opencode-termux update" >&2\n'
+  printf '    exit 1;;\n'
+  printf '  update|upgrade)\n'
+  printf '    if command -v npm >/dev/null 2>&1; then\n'
+  printf '      exec npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\n'
+  printf '    fi\n'
+  printf '    echo "[opencode-termux] npm não encontrado. Baixe o opencode-termux-installer.sh da release mais recente e rode: sh opencode-termux-installer.sh" >&2\n'
+  printf '    echo "  https://github.com/AngelordX/opencode-termux/releases/latest" >&2\n'
+  printf '    exit 1;;\n'
+  printf '  doctor)\n'
+  printf '    fail=0\n'
+  printf '    case "$(uname -m)" in aarch64|arm64|x86_64|amd64) echo "✅ arquitetura — $(uname -m)";; *) echo "❌ arquitetura — $(uname -m) não suportada"; fail=1;; esac\n'
+  printf '    if [ -x "$LIBDIR/vendor/opencode" ] && [ -x "$LIBDIR/vendor/ld-musl.so" ]; then echo "✅ vendor completo — $LIBDIR/vendor"; else echo "❌ vendor incompleto — rode: opencode-termux update"; fail=1; fi\n'
+  printf '    if [ "$fail" -eq 0 ] && "$LIBDIR/vendor/ld-musl.so" --library-path "$LIBDIR/vendor" "$LIBDIR/vendor/opencode" --version >/dev/null 2>&1; then echo "✅ binary opencode responde"; else echo "❌ binary opencode não responde"; fail=1; fi\n'
+  printf '    exit "$fail";;\n'
+  printf 'esac\n'
   printf 'if [ -f "$LIBDIR/.interp-patched" ]; then\n'
   printf '  exec "$LIBDIR/vendor/opencode" "$@"\n'
   printf 'fi\n'
@@ -122,6 +149,7 @@ chmod +x "$BINDIR/opencode-termux"
 
 # DNS ramah-Termux (tanpa root)
 if [ "$IS_TERMUX" = 1 ]; then
+  PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
   mkdir -p "$PREFIX/etc" 2>/dev/null || true
   [ -f "$PREFIX/etc/resolv.conf" ] || printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$PREFIX/etc/resolv.conf" 2>/dev/null || true
   [ -f "$PREFIX/etc/hosts" ] || printf '127.0.0.1 localhost\n' > "$PREFIX/etc/hosts" 2>/dev/null || true

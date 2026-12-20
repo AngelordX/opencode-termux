@@ -25,7 +25,7 @@ import { acquireLock } from "./lib/lock.mjs"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8"))
-const ARCH = process.env.OCX_ARCH || "arm64"
+const ARCH = process.env.OCX_ARCH || (process.arch === "x64" ? "x64" : "arm64")
 const FORCE = !!process.env.OCX_FORCE
 const IS_ANDROID = process.platform === "android"
 const T0 = Date.now()
@@ -294,7 +294,7 @@ async function install() {
       log("cli.json user sudah ada — tidak disentuh")
     }
   } catch (e) {
-    log("auto-install config dilewati:", e.message)
+    log(`auto-install config dilewati: ${e.message}`)
   }
 }
 

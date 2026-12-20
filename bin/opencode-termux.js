@@ -28,7 +28,7 @@ function heal() {
   })
   if (r.status !== 0 || !ready()) {
     console.error("[opencode-termux] instalasi bundle gagal. Coba manual:")
-    console.error("  npm rebuild -g @nemoobc/opencode-termux")
+    console.error("  npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
     return false
   }
   return true
@@ -176,10 +176,28 @@ async function cmdUpdate() {
   const env = { ...process.env }
   delete env.LD_PRELOAD
   delete env.LD_PRELOAD_32BIT
-  const r = spawnSync("npm", ["install", "-g", tarball], { stdio: "inherit", env })
+  // --allow-scripts: npm >= 12 bloqueia postinstall de dependências sem
+  // aprovação e sai com código 0 mesmo sem baixar o binário; a flag libera
+  // só este pacote (npm antigo ignora a flag desconhecida).
+  // --force: força reinstalar mesmo se a versão já for a mais recente.
+  const installArgs = ["install", "-g", "--force",
+    "--allow-scripts=@nemoobc/opencode-termux", tarball]
+  const r = spawnSync("npm", installArgs, { stdio: "inherit", env })
   if (r.error || r.status !== 0) {
     console.error("[opencode-termux] ❌ update falhou. Verifique internet e execute: pkg install nodejs-lts")
     console.error(`[opencode-termux] pacote: ${tarball}`)
+    return 1
+  }
+  // npm pode sair 0 sem rodar o postinstall (script bloqueado) ou sem
+  // reinstalar a mesma versão — só é sucesso se o vendor existir de fato.
+  if (!ready()) {
+    console.log("[opencode-termux] vendor ausente após o npm — tentando instalar o binário (auto-heal)…")
+    heal()
+  }
+  if (!ready()) {
+    console.error("[opencode-termux] ❌ update incompleto: o pacote instalou, mas o binário (vendor/) não existe.")
+    console.error("[opencode-termux] Rode manualmente no Termux:")
+    console.error(`  npm install -g --force --allow-scripts=@nemoobc/opencode-termux ${tarball}`)
     return 1
   }
   console.log("[opencode-termux] ✅ update concluído — confira com 'opencode-termux version'.")
@@ -235,7 +253,7 @@ function cmdDoctor() {
       timeout: 10000,
     })
     if (r.status !== 0) throw new Error("registry tak terjangkau")
-  })
+  }, { crit: false })
   cek("binary opencode", () => {
     if (!ready()) throw new Error("binary belum terpasang")
     const out = runOc(["--version"], {
@@ -251,16 +269,21 @@ function cmdDoctor() {
 }
 
 function cmdVersion() {
-  let binVer = "(belum terpasang)"
-  if (ready()) {
-    const out = runOc(["--version"], {
-      encoding: "utf8",
-      env: cleanEnv(),
-    })
-    if (!out.error && out.status === 0 && out.stdout.trim()) binVer = out.stdout.trim()
+  if (!ready()) {
+    console.log(`opencode-termux v${PKG.version} (upstream opencode ${PKG.opencodeUpstream}, binary não instalado)`)
+    console.error("[opencode-termux] ❌ binário/vendor ausente — a instalação não completou (postinstall pode ter sido bloqueado).")
+    console.error("[opencode-termux] Corrija com: opencode-termux update")
+    console.error("  ou: npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
+    return 1
   }
+  let binVer = "(tidak merespons)"
+  const out = runOc(["--version"], {
+    encoding: "utf8",
+    env: cleanEnv(),
+  })
+  if (!out.error && out.status === 0 && out.stdout.trim()) binVer = out.stdout.trim()
   console.log(`opencode-termux v${PKG.version} (upstream opencode ${PKG.opencodeUpstream}, binary ${binVer})`)
-  return 0
+  return binVer === "(tidak merespons)" ? 1 : 0
 }
 
 // Perintah-perintah yang SAH sebagai argumen pertama opencode (selain path/folder

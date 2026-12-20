@@ -2,6 +2,16 @@
 
 ---
 
+# v1.20.33 (2026-12-19)
+Upstream: opencode v2.6.4
+
+- fix: update/install com --allow-scripts (npm 12 bloqueava o postinstall
+  silenciosamente), reinstalação forçada e verificação do vendor após o
+  update; `version` falha quando o binário está ausente; wrapper do
+  installer.sh ganha version/update/doctor; docs corrigidos.
+
+---
+
 # v1.20.32 (2026-12-18)
 Upstream: opencode v2.6.4
 

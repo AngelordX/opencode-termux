@@ -62,10 +62,15 @@ A distribuição é feita apenas pelas **GitHub Releases de `AngelordX/opencode-
 O comando instala a versão do pacote publicada na última GitHub Release do seu fork:
 
 ```bash
-npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
+npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
 # atau:
 opencode-termux update
 ```
+
+> ℹ️ Vale para os dois métodos de instalação: via npm, `update`/`version`/
+> `doctor` são tratados pelo shim Node; via `installer.sh`, o wrapper shell
+> trata os mesmos comandos (`update` usa npm se existir; sem npm, ele indica
+> baixar o installer da release mais recente).
 
 > ℹ️ **`/update` di TUI opencode** adalah command upstream (`upgrade`) yang tidak mengenali paket Termux. Wrapper mengganti pesan error dengan `Update: opencode-termux update`. Untuk memperbarui, jalankan perintah itu di terminal; paket akan diambil dari GitHub Releases milik fork ini.
 
@@ -152,15 +157,17 @@ Setiap rilis (via `release.yml` → `scripts/build-release.sh`) menghasilkan **6
 ### **Online (GitHub Releases — recomendado)**
 ```bash
 pkg update && pkg install nodejs-lts tar
-npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
+npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz
 opencode-termux --version
 ```
 
-> ⚠️ Warning `install-scripts`? Izinkan sekali:
-> ```bash
-> npm config set allow-scripts=@nemoobc/opencode-termux --location=user
-> npm rebuild -g @nemoobc/opencode-termux
-> ```
+> ⚠️ **Penting (`--allow-scripts`):** npm ≥ 12 bloqueia scripts de
+> instalação (`postinstall`) sem aprovação — sem a flag, o pacote instala
+> mas o binário (`vendor/`) nunca é baixado, e o npm ainda sai com sucesso.
+> A flag `--allow-scripts=@nemoobc/opencode-termux` no comando acima libera
+> só este pacote (npm antigo ignora a flag). Se você já instalou sem ela e
+> `opencode-termux version` diz que o binário não está instalado, rode o
+> comando de instalação acima de novo — ele força a reinstalação completa.
 
 ### **Offline (Tanpa Node.js / Tanpa Internet)**
 ```bash
@@ -182,7 +189,7 @@ Semua file diunduh dari **[GitHub Releases](https://github.com/AngelordX/opencod
 
 | # | Artefak | Cara Install / Pakai |
 |---|---------|----------------------|
-| 1 | `opencode-termux.tgz` | Paket npm. `npm install -g ./opencode-termux.tgz` (atau simpan lalu `npm install -g https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz`) |
+| 1 | `opencode-termux.tgz` | Paket npm. `npm install -g --force --allow-scripts=@nemoobc/opencode-termux ./opencode-termux.tgz` (atau simpan lalu `npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz`) |
 | 2 | `opencode-termux-{v}-aarch64.tar.gz` | **Bundle offline arm64.** Taruh di folder sama dengan installer lalu `sh opencode-termux-installer.sh` (atau ekstrak manual: `tar xzf opencode-termux-{v}-aarch64.tar.gz -C ~/.local/lib/opencode-termux --strip-components=1`) |
 | 3 | `opencode-termux-{v}-x86_64.tar.gz` | Sama seperti #2, tapi untuk emulator/PC **x64**. Bisa dijalankan manual: `./vendor/opencode --version` |
 | 4 | `opencode-config.zip` | **Config default saja.** Ekstrak ke `~/.config/opencode/`: `unzip opencode-config.zip -d ~/.config/opencode` (tidak menimpa `opencode.json` yang sudah ada) |
@@ -290,7 +297,7 @@ CI GitHub menjalankan:
 # Clone & install deps
 git clone https://github.com/AngelordX/opencode-termux.git
 cd opencode-termux
-npm install
+npm install --allow-scripts=@nemoobc/opencode-termux
 
 # Build semua artefak rilis (6 format)
 ./scripts/build-release.sh

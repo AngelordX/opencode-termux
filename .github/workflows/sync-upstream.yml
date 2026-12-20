@@ -35,12 +35,16 @@ jobs:
           echo "upstream=$UP | atual=$CUR"
           if [ "$UP" = "$CUR" ]; then
             CURRENT_PACKAGE_VERSION=$(node -p "require('./package.json').version")
-            if ! gh release view "v$CURRENT_PACKAGE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "Ainda não existe release inicial v$CURRENT_PACKAGE_VERSION; disparando o build."
-              gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
-            else
-              echo "Já sincronizado e release atual publicada."
-            fi
+            ASSETS=$(gh release view "v$CURRENT_PACKAGE_VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(" ")' 2>/dev/null || echo "")
+            case " $ASSETS " in
+              *" opencode-termux.tgz "*)
+                echo "Já sincronizado e release atual publicada com o pacote npm."
+                ;;
+              *)
+                echo "Release v$CURRENT_PACKAGE_VERSION ausente ou sem opencode-termux.tgz; disparando o build."
+                gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+                ;;
+            esac
             echo "synced=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -132,6 +136,7 @@ jobs:
           git tag "v$NEWVER"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v$NEWVER"
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "v$NEWVER"
-          echo "Release v$NEWVER disparada no repositório $GITHUB_REPOSITORY."
+          # Sem dispatch manual aqui: o push da tag v* já dispara release.yml.
+          # Disparar de novo gerava build duplicado e race no upload --clobber.
+          echo "Tag v$NEWVER enviada; release.yml será disparado pelo push da tag."
           echo "synced=true" >> "$GITHUB_OUTPUT"
