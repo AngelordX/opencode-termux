@@ -18,24 +18,24 @@ function ready() {
   return fs.existsSync(loader) && fs.existsSync(bin)
 }
 
-// Auto-heal: kalau postinstall terlewat (mis. --ignore-scripts), pasang sekarang.
+// Auto-heal: se o postinstall foi pulado/bloqueado, instala agora.
 function heal() {
   if (ready()) return true
-  console.log("[opencode-termux] vendor belum ada — menjalankan installer…")
+  console.log("[opencode-termux] vendor ainda não existe — rodando o instalador…")
   const r = spawnSync(process.execPath, [path.join(root, "install.mjs")], {
     stdio: "inherit",
     env: process.env,
   })
   if (r.status !== 0 || !ready()) {
-    console.error("[opencode-termux] instalasi bundle gagal. Coba manual:")
-    console.error("  npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
+    console.error("[opencode-termux] instalação do bundle falhou. Tente manualmente:")
+    console.error("  npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
     return false
   }
   return true
 }
 
-// DNS fix: musl hasil build kita membaca config dari prefix Termux —
-// pastikan filenya ada (bisa ditulis tanpa root).
+// Correção de DNS: o musl do nosso build lê a config do prefixo do Termux —
+// garante que o arquivo exista (dá pra escrever sem root).
 function ensureDns() {
   try {
     const etc = path.join(PREFIX, "etc")
@@ -48,8 +48,8 @@ function ensureDns() {
 }
 
 function cleanEnv() {
-  // LD_PRELOAD bawaan Termux (libtermux-exec) dibuat untuk Bionic dan akan
-  // gagal relokasi jika ikut dimuat ke proses musl — jadi selalu dibersihkan.
+  // O LD_PRELOAD padrão do Termux (libtermux-exec) é feito para Bionic e
+  // falha na relocação se for carregado no processo musl — sempre limpo.
   const { LD_PRELOAD, LD_PRELOAD_32BIT, ...rest } = process.env
   return rest
 }
@@ -106,14 +106,14 @@ function ensurePatched() {
   if (!ready() || interpPatched()) return true;
   const patcher = path.join(vendor, "patchelf");
   if (!fs.existsSync(patcher)) return false;
-  console.log("[opencode-termux] patch PT_INTERP ke vendor lokal (tanpa RPATH)…");
+  console.log("[opencode-termux] aplicando patch PT_INTERP para o vendor local (sem RPATH)…");
   const env = ocEnv();
   const r = spawnSync(loader,
     ["--library-path", vendor, patcher, "--set-interpreter", loader, bin],
     { stdio: "ignore", env });
   const v = spawnSync(bin, ["--version"], { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"] });
   if (r.error || r.status !== 0 || v.error || v.status !== 0 || !interpPatched()) {
-    console.error("[opencode-termux] patch gagal — perintah sekali-jalan tetap bisa, TUI butuh binary ter-patch.");
+    console.error("[opencode-termux] patch falhou — comandos únicos ainda funcionam, a TUI precisa do binário com patch.");
     return false;
   }
   return true;
@@ -139,7 +139,7 @@ function patchUpdateMsg() {
       warn: m => console.warn(`[opencode-termux] ⚠️ ${m}`),
     });
   } catch (e) {
-    console.error("[opencode-termux] patch pesan /update dilewati:", e.message);
+    console.error("[opencode-termux] patch da mensagem /update pulado:", e.message);
   }
 }
 
@@ -160,7 +160,7 @@ function runBinary(args) {
     runOc(["service", "stop"], { stdio: "ignore", timeout: 15000 });
   }
   if (r.error) {
-    console.error("[opencode-termux] gagal menjalankan binary:", r.error.message)
+    console.error("[opencode-termux] falha ao executar o binário:", r.error.message)
     return 1
   }
   const sigExit = { SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 }
@@ -176,11 +176,12 @@ async function cmdUpdate() {
   const env = { ...process.env }
   delete env.LD_PRELOAD
   delete env.LD_PRELOAD_32BIT
-  // --allow-scripts: npm >= 12 bloqueia postinstall de dependências sem
-  // aprovação e sai com código 0 mesmo sem baixar o binário; a flag libera
-  // só este pacote (npm antigo ignora a flag desconhecida).
+  // --allow-remote=root: npm >= 12 recusa tarball por URL (EALLOWREMOTE)
+  // sem essa liberação. --allow-scripts: npm >= 12 bloqueia o postinstall
+  // sem aprovação e sai com código 0 mesmo sem baixar o binário; a flag
+  // libera só este pacote (npm antigo ignora flags desconhecidas).
   // --force: força reinstalar mesmo se a versão já for a mais recente.
-  const installArgs = ["install", "-g", "--force",
+  const installArgs = ["install", "-g", "--force", "--allow-remote=root",
     "--allow-scripts=@nemoobc/opencode-termux", tarball]
   const r = spawnSync("npm", installArgs, { stdio: "inherit", env })
   if (r.error || r.status !== 0) {
@@ -197,7 +198,7 @@ async function cmdUpdate() {
   if (!ready()) {
     console.error("[opencode-termux] ❌ update incompleto: o pacote instalou, mas o binário (vendor/) não existe.")
     console.error("[opencode-termux] Rode manualmente no Termux:")
-    console.error(`  npm install -g --force --allow-scripts=@nemoobc/opencode-termux ${tarball}`)
+    console.error(`  npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux ${tarball}`)
     return 1
   }
   console.log("[opencode-termux] ✅ update concluído — confira com 'opencode-termux version'.")
@@ -217,12 +218,12 @@ function cmdDoctor() {
   }
 
   console.log(`[opencode-termux] doctor v${PKG.version} (upstream ${PKG.opencodeUpstream})`)
-  cek("platform", () => {
-    if (process.platform !== "android") throw new Error(`process.platform=${process.platform} (bukan android)`)
+  cek("plataforma", () => {
+    if (process.platform !== "android") throw new Error(`process.platform=${process.platform} (não é android)`)
     return "android"
   }, { crit: false })
-  cek("arsitektur", () => {
-    if (process.arch !== "arm64" && process.arch !== "x64") throw new Error(`${process.arch} tidak didukung`)
+  cek("arquitetura", () => {
+    if (process.arch !== "arm64" && process.arch !== "x64") throw new Error(`${process.arch} não suportada`)
     return process.arch
   })
   cek("node >= 18", () => {
@@ -230,60 +231,60 @@ function cmdDoctor() {
     if (M < 18) throw new Error(`node ${process.versions.node}`)
     return process.versions.node
   })
-  cek("tar tersedia", () => {
+  cek("tar disponível", () => {
     const r = spawnSync("tar", ["--version"], { stdio: "ignore" })
-    if (r.error || r.status !== 0) throw new Error("tidak ditemukan — pkg install tar")
+    if (r.error || r.status !== 0) throw new Error("não encontrado — pkg install tar")
   })
-  cek("vendor lengkap", () => {
-    if (!ready()) throw new Error("vendor/ tidak lengkap — jalankan 'opencode-termux update'")
-    return `${fs.readdirSync(vendor).length} file`
+  cek("vendor completo", () => {
+    if (!ready()) throw new Error("vendor/ incompleto — rode 'opencode-termux update'")
+    return `${fs.readdirSync(vendor).length} arquivos`
   })
   cek("DNS resolv.conf", () => {
     const rc = path.join(PREFIX, "etc", "resolv.conf")
-    if (!fs.existsSync(rc)) throw new Error(`${rc} hilang`)
-    return "ada"
+    if (!fs.existsSync(rc)) throw new Error(`${rc} ausente`)
+    return "presente"
   }, { crit: false })
-  cek("TMPDIR (export sesi ke editor)", () => {
+  cek("TMPDIR (exportar sessão para o editor)", () => {
     ensureTmp()
     if (!fs.existsSync(process.env.TMPDIR || "")) throw new Error(String(process.env.TMPDIR))
     return process.env.TMPDIR
   }, { crit: false })
-  cek("jaringan registry npm", () => {
+  cek("rede do registry npm", () => {
     const r = spawnSync(process.execPath, ["-e", "fetch('https://registry.npmjs.org/-/ping').then(r=>{if(!r.ok)process.exit(1)})"], {
       timeout: 10000,
     })
-    if (r.status !== 0) throw new Error("registry tak terjangkau")
+    if (r.status !== 0) throw new Error("registry inacessível")
   }, { crit: false })
-  cek("binary opencode", () => {
-    if (!ready()) throw new Error("binary belum terpasang")
+  cek("binário opencode", () => {
+    if (!ready()) throw new Error("binário ainda não instalado")
     const out = runOc(["--version"], {
       encoding: "utf8",
       env: cleanEnv(),
     })
-    if (out.error || out.status !== 0) throw new Error("gagal dieksekusi")
+    if (out.error || out.status !== 0) throw new Error("falha ao executar")
     return out.stdout.trim()
   })
 
-  console.log(critical === 0 ? "[opencode-termux] ✅ semua komponen kritis sehat" : `[opencode-termux] ❌ ${critical} masalah kritis`)
+  console.log(critical === 0 ? "[opencode-termux] ✅ todos os componentes críticos saudáveis" : `[opencode-termux] ❌ ${critical} problema(s) crítico(s)`)
   return critical === 0 ? 0 : 1
 }
 
 function cmdVersion() {
   if (!ready()) {
-    console.log(`opencode-termux v${PKG.version} (upstream opencode ${PKG.opencodeUpstream}, binary não instalado)`)
+    console.log(`opencode-termux v${PKG.version} (upstream opencode ${PKG.opencodeUpstream}, binário não instalado)`)
     console.error("[opencode-termux] ❌ binário/vendor ausente — a instalação não completou (postinstall pode ter sido bloqueado).")
     console.error("[opencode-termux] Corrija com: opencode-termux update")
-    console.error("  ou: npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
+    console.error("  ou: npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz")
     return 1
   }
-  let binVer = "(tidak merespons)"
+  let binVer = "(não responde)"
   const out = runOc(["--version"], {
     encoding: "utf8",
     env: cleanEnv(),
   })
   if (!out.error && out.status === 0 && out.stdout.trim()) binVer = out.stdout.trim()
-  console.log(`opencode-termux v${PKG.version} (upstream opencode ${PKG.opencodeUpstream}, binary ${binVer})`)
-  return binVer === "(tidak merespons)" ? 1 : 0
+  console.log(`opencode-termux v${PKG.version} (upstream opencode ${PKG.opencodeUpstream}, binário ${binVer})`)
+  return binVer === "(não responde)" ? 1 : 0
 }
 
 // Perintah-perintah yang SAH sebagai argumen pertama opencode (selain path/folder
@@ -306,12 +307,12 @@ function looksLikeFlag(a) {
   return a.startsWith("-")
 }
 
-// Subcommand bawaan wrapper tidak menerima argumen tambahan — tolak ramah
+// Subcommand bawaan wrapper não aceita argumentos extras — tolak ramah
 // supaya salah ketik (mis. `update --force`) tidak diabaikan diam-diam.
 function rejectExtra(cmd, extra) {
   if (extra.length === 0) return false
-  console.error(`[opencode-termux] '${cmd}' tidak menerima argumen tambahan: ${extra.join(" ")}`)
-  console.error("Cek daftar perintah: 'opencode-termux help'")
+  console.error(`[opencode-termux] '${cmd}' não aceita argumentos extras: ${extra.join(" ")}`)
+  console.error("Veja os comandos: 'opencode-termux help'")
   return true
 }
 
@@ -332,17 +333,17 @@ async function main() {
   }
   if (arg === "help" || arg === "--help" || arg === "-h") {
     console.log(`opencode-termux v${PKG.version}
-pakai:
-  opencode-termux [opsi/path]      jalankan CLI opencode (argumen diteruskan)
-  opencode-termux update|upgrade   update pelo GitHub Releases do fork
-  opencode-termux doctor           diagnosis lingkungan & bundle
-  opencode-termux version          info versi paket + binary
-  opencode-termux pair             link sekali-pakai untuk login web UI (serve)`)
+uso:
+  opencode-termux [opsi/path]      roda a CLI do opencode (argumentos repassados)
+  opencode-termux update|upgrade   atualiza pelas GitHub Releases do fork
+  opencode-termux doctor           diagnóstico do ambiente e do bundle
+  opencode-termux version          versão do pacote + binário
+  opencode-termux pair             link de uso único para login na web UI (serve)`)
     process.exit(0)
   }
   if (arg !== undefined && !looksLikeFlag(arg) && !looksLikePath(arg) && !KNOWN_ARGS.has(arg)) {
-    console.error(`[opencode-termux] perintah tidak dikenal: '${arg}'`)
-    console.error("Cek daftar perintah: 'opencode-termux help' — atau beri path folder project yang valid.")
+    console.error(`[opencode-termux] comando desconhecido: '${arg}'`)
+    console.error("Veja os comandos: 'opencode-termux help' — ou passe o caminho de uma pasta de projeto válida.")
     process.exit(1)
   }
   if (!heal()) process.exit(1)

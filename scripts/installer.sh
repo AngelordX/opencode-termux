@@ -1,8 +1,8 @@
 #!/bin/sh
-# opencode-termux installer — TANPA butuh Node.js
-# Pakai:  sh opencode-termux-installer.sh
-# Online : unduh bundle dari GitHub Releases (curl/wget)
-# Offline: otomatis pakai file opencode-termux-<ver>-<arch>.tar.gz di folder yang sama
+# opencode-termux instalador — SEM precisar de Node.js
+# Uso:  sh opencode-termux-installer.sh
+# Online : baixa o bundle das GitHub Releases (curl/wget)
+# Offline: usa automaticamente o arquivo opencode-termux-<ver>-<arch>.tar.gz na mesma pasta
 set -eu
 
 VERSION="@VERSION@"
@@ -16,7 +16,7 @@ die() { printf '[opencode-termux] ❌ %s\n' "$*" >&2; exit 1; }
 case "$(uname -m)" in
   aarch64|arm64)   ARCH=aarch64 ;;
   x86_64|amd64)    ARCH=x86_64 ;;
-  *) die "arsitektur $(uname -m) tidak didukung (butuh arm64/x86_64)" ;;
+  *) die "arquitetura $(uname -m) não suportada (precisa arm64/x86_64)" ;;
 esac
 
 # ---- tentukan lokasi instalasi -----------------------------------------
@@ -52,16 +52,16 @@ fetch() { # fetch <url> <dest>
 }
 
 if [ -f "$LOCAL_BUNDLE" ]; then
-  say "mode offline — memakai $LOCAL_BUNDLE"
+  say "modo offline — usando $LOCAL_BUNDLE"
   cp "$LOCAL_BUNDLE" "$WORK/bundle.tar.gz"
 else
-  say "mengunduh bundle $ARCH v$VERSION…"
+  say "baixando bundle $ARCH v$VERSION…"
   fetch "$BASE/opencode-termux-$VERSION-$ARCH.tar.gz" "$WORK/bundle.tar.gz" \
-    || die "unduhan gagal & tidak ada bundle offline di samping installer"
+    || die "download falhou e não há bundle offline ao lado do instalador"
 fi
 
 # ---- pasang (staging + swap: instalasi lama tak tersentuh sampai smoke lolos)
-say "memasang ke $LIBDIR…"
+say "instalando em $LIBDIR…"
 mkdir -p "$BINDIR"
 rm -rf "$LIBDIR.new"
 mkdir -p "$LIBDIR.new"
@@ -89,17 +89,17 @@ if [ -x "$LOADER" ] && [ -f "$OC" ]; then
   if head -c 65536 "$OC" | grep -aqF "$LOADER"; then
     touch "$MARK"                       # INTERP sudah menunjuk lokasi final
   elif [ -x "$PATCHER" ]; then
-    say "patch PT_INTERP ke loader vendor (first-run)…"
+    say "aplicando patch PT_INTERP para o loader do vendor (primeira execução)…"
     if LD_PRELOAD= "$LOADER" --library-path "$VENDOR" "$PATCHER" \
          --set-interpreter "$LOADER" "$OC" 2>/dev/null \
        && LD_PRELOAD= LD_LIBRARY_PATH="$VENDOR" "$OC" --version >/dev/null 2>&1; then
       touch "$MARK"
-      say "✅ binary dipatch (interp-only, tanpa RPATH)"
+      say "✅ binário com patch (só interp, sem RPATH)"
     else
-      say "⚠️ patch gagal — wrapper pakai jalur loader (perintah sekali-jalan tetap jalan)"
+      say "⚠️ patch falhou — wrapper usa o caminho do loader (comandos únicos ainda funcionam)"
     fi
   else
-    say "⚠️ patchelf tidak ditemukan — wrapper pakai jalur loader"
+    say "⚠️ patchelf não encontrado — wrapper usa o caminho do loader"
   fi
 fi
 
@@ -120,15 +120,15 @@ rm -f "$BINDIR/opencode-termux"
   printf '  version)\n'
   printf '    if [ -x "$LIBDIR/vendor/opencode" ] && [ -x "$LIBDIR/vendor/ld-musl.so" ]; then\n'
   printf '      BINVER=$("$LIBDIR/vendor/ld-musl.so" --library-path "$LIBDIR/vendor" "$LIBDIR/vendor/opencode" --version 2>/dev/null || echo "não responde")\n'
-  printf '      echo "opencode-termux v$VERSION (binary $BINVER)"\n'
+  printf '      echo "opencode-termux v$VERSION (binário $BINVER)"\n'
   printf '      exit 0\n'
   printf '    fi\n'
-  printf '    echo "opencode-termux v$VERSION (binary não instalado)" >&2\n'
+  printf '    echo "opencode-termux v$VERSION (binário não instalado)" >&2\n'
   printf '    echo "[opencode-termux] binário/vendor ausente — rode: opencode-termux update" >&2\n'
   printf '    exit 1;;\n'
   printf '  update|upgrade)\n'
   printf '    if command -v npm >/dev/null 2>&1; then\n'
-  printf '      exec npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\n'
+  printf '      exec npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\n'
   printf '    fi\n'
   printf '    echo "[opencode-termux] npm não encontrado. Baixe o opencode-termux-installer.sh da release mais recente e rode: sh opencode-termux-installer.sh" >&2\n'
   printf '    echo "  https://github.com/AngelordX/opencode-termux/releases/latest" >&2\n'
@@ -137,7 +137,7 @@ rm -f "$BINDIR/opencode-termux"
   printf '    fail=0\n'
   printf '    case "$(uname -m)" in aarch64|arm64|x86_64|amd64) echo "✅ arquitetura — $(uname -m)";; *) echo "❌ arquitetura — $(uname -m) não suportada"; fail=1;; esac\n'
   printf '    if [ -x "$LIBDIR/vendor/opencode" ] && [ -x "$LIBDIR/vendor/ld-musl.so" ]; then echo "✅ vendor completo — $LIBDIR/vendor"; else echo "❌ vendor incompleto — rode: opencode-termux update"; fail=1; fi\n'
-  printf '    if [ "$fail" -eq 0 ] && "$LIBDIR/vendor/ld-musl.so" --library-path "$LIBDIR/vendor" "$LIBDIR/vendor/opencode" --version >/dev/null 2>&1; then echo "✅ binary opencode responde"; else echo "❌ binary opencode não responde"; fail=1; fi\n'
+  printf '    if [ "$fail" -eq 0 ] && "$LIBDIR/vendor/ld-musl.so" --library-path "$LIBDIR/vendor" "$LIBDIR/vendor/opencode" --version >/dev/null 2>&1; then echo "✅ binário opencode responde"; else echo "❌ binário opencode não responde"; fail=1; fi\n'
   printf '    exit "$fail";;\n'
   printf 'esac\n'
   printf 'if [ -f "$LIBDIR/.interp-patched" ]; then\n'
@@ -157,7 +157,7 @@ fi
 
 # ---- smoke test (via wrapper — menguji jalur exec yang sebenarnya) -------
 if "$BINDIR/opencode-termux" --version >"$WORK/ocx-ver.$$" 2>&1; then
-  say "✅ terpasang: $("$BINDIR/opencode-termux" --version)"
+  say "✅ instalado: $("$BINDIR/opencode-termux" --version)"
   rm -rf "$LIBDIR.old"
 else
   cat "$WORK/ocx-ver.$$" >&2 || true
@@ -165,7 +165,7 @@ else
   if [ -e "$LIBDIR.old" ]; then
     rm -rf "$LIBDIR"
     mv "$LIBDIR.old" "$LIBDIR"
-    say "instalasi lama dikembalikan (tidak ada yang berubah)"
+    say "instalação antiga restaurada (nada mudou)"
   fi
-  die "smoke test gagal — pastikan arsitektur didukung lalu coba lagi"
+  die "smoke test falhou — confira se a arquitetura é suportada e tente de novo"
 fi

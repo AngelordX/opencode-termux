@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # orchestrator — LEGACY.
-# Agent orchestrator/full-lifecycle TIDAK lagi dibundel (sejak v1.20.12 paket
-# ini tidak membawa agent/command/skill bawaan — lingkungan bersih).
-# Skrip ini kini alias tipis: teruskan semua argumen ke opencode-termux.
+# O orchestrator de agentes NÃO vem mais no pacote (desde a v1.20.12 ele
+# não traz agent/command/skill embutidos — ambiente limpo).
+# Este script é um alias fino: repassa todos os argumentos ao opencode-termux.
 set -euo pipefail
 if ! command -v opencode-termux >/dev/null 2>&1; then
-  echo "[orchestrator] opencode-termux tidak ada di PATH — install dulu:" >&2
-  echo "  npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz" >&2
+  echo "[orchestrator] opencode-termux não está no PATH — instale primeiro:" >&2
+  echo "  npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz" >&2
   exit 1
 fi
 exec opencode-termux "$@"

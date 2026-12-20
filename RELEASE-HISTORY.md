@@ -1,4 +1,14 @@
-# Riwayat Rilis
+# Histórico de releases
+
+---
+
+# v1.20.34 (2026-12-19)
+Upstream: opencode v2.6.4
+
+- fix: instalação/update com `--allow-remote=root` (npm 12 recusava o
+  tarball por URL com `EALLOWREMOTE`, confirmado em teste real no Termux);
+  projeto traduzido para pt-BR (CLI, doctor, instalador, README e guia
+  `docs/INSTALACAO.md`), mantendo os créditos originais.
 
 ---
 

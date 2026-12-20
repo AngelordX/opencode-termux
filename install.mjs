@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * postinstall untuk @nemoobc/opencode-termux
- * Menyusun bundle native: loader musl + libgcc/libstdc++ + binary opencode.
- * Tanpa dependensi curl — unduhan memakai fetch bawaan Node >=18.
- * Target: Termux (android/arm64). Override uji: OCX_ARCH=x64 OCX_FORCE=1
+ * postinstall do @nemoobc/opencode-termux
+ * Monta o bundle nativo: loader musl + libgcc/libstdc++ + binário opencode.
+ * Sem dependência de curl — downloads usam o fetch nativo do Node >=18.
+ * Alvo: Termux (android/arm64). Override de teste: OCX_ARCH=x64 OCX_FORCE=1
  *
  * Keandalan:
  *  - staging `.vendor-new` → smoke → swap (vendor lama tak pernah dirusak
@@ -38,7 +38,7 @@ if (!V) {
   log(`upstream opencode default: ${V}`)
 }
 if (!IS_ANDROID && !FORCE) {
-  log("Bukan Termux/Android — instalasi dilewati (pakai opencode-ai resmi).")
+  log("Não é Termux/Android — instalação pulada (use o opencode-ai oficial).")
   process.exit(0)
 }
 
@@ -53,7 +53,7 @@ const DL_TIMEOUT_MS = 10 * 60_000
 let LOCK = null
 
 async function dl(url, dest, { pin = null, label = "file" } = {}) {
-  log(`download ${url.split("/").pop()}`)
+  log(`baixando ${url.split("/").pop()}`)
   LOCK?.heartbeat()
   // timeout per percobaan — signal dibuat baru setiap attempt
   const res = await fetchWithRetry(
@@ -63,7 +63,7 @@ async function dl(url, dest, { pin = null, label = "file" } = {}) {
   await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest))
   if (pin) {
     verifySha256(dest, pin, label)
-    log(`✅ sha256 cocok pin (${pin.slice(0, 12)}…)`)
+    log(`✅ sha256 confere com o pin (${pin.slice(0, 12)}…)`)
   }
 }
 
@@ -72,7 +72,7 @@ const untar = (tgz, dest, members = []) => {
   const run = m => execFileSync("tar", ["xzf", tgz, "-C", dest, ...m], { stdio: ["ignore", "ignore", "pipe"] })
   try { run(members.map(x => "./" + x)) }
   catch { try { run(members) } catch (e) {
-    console.error("[opencode-termux] 'tar' tidak ditemukan. Jalankan: pkg install tar")
+    console.error("[opencode-termux] 'tar' não encontrado. Rode: pkg install tar")
     throw e
   } }
 }
@@ -111,7 +111,7 @@ function ensureEtc() {
     if (!fs.existsSync(hh)) fs.writeFileSync(hh, "127.0.0.1 localhost\n")
   } catch (e) {
     if (!FORCE && IS_ANDROID) throw e
-    log("peringatan: setup resolv.conf dilewati (" + e.message.split("\n")[0] + ")")
+    log("aviso: configuração do resolv.conf pulada (" + e.message.split("\n")[0] + ")")
   }
 }
 
@@ -123,7 +123,7 @@ async function install() {
 
   // pulihkan swap yang terputus (crash antar-rename)
   if (!fs.existsSync(vendorFinal) && fs.existsSync(vendorOld)) {
-    log("memulihkan vendor dari swap yang terputus…")
+    log("restaurando vendor de uma troca interrompida…")
     fs.renameSync(vendorOld, vendorFinal)
   }
 
@@ -140,21 +140,21 @@ async function install() {
     // v2 TIDAK ada di npm registry — unduh dari opencode.ai;
     // verifikasi: pin sha256 (bila ada) → gzip -t → ukuran → ELF
     const pin = pinFor(V, ARCH)
-    if (!pin) log(`⚠️ pin sha256 ${V}/${ARCH} belum tersedia — verifikasi gzip + ukuran + ELF`)
+    if (!pin) log(`⚠️ pin sha256 ${V}/${ARCH} ainda não disponível — verificando gzip + tamanho + ELF`)
     await dl(`https://opencode.ai/files/bin/${V}/opencode-linux-${ARCH}-musl.tar.gz`, `${work}/oc.tgz`,
       { pin, label: `tarball opencode ${V}/${ARCH}` })
-    log("verifikasi integritas (gzip + ukuran)…")
+    log("verificando integridade (gzip + tamanho)…")
     execFileSync("gzip", ["-t", `${work}/oc.tgz`], { stdio: "ignore" })
     const sz = fs.statSync(`${work}/oc.tgz`).size
-    if (sz < 50 * 1024 * 1024) throw new Error(`binary mencurigakan (${sz} bytes)`)
+    if (sz < 50 * 1024 * 1024) throw new Error(`binário suspeito (${sz} bytes)`)
     untar(`${work}/oc.tgz`, ocSrc)
     verifyElf(path.join(ocSrc, "opencode"), ARCH)
-    log("✅ ELF valid (64-bit LE, machine sesuai arsitektur)")
+    log("✅ ELF válido (64-bit LE, máquina conforme a arquitetura)")
   } else {
     // v1 dari npm resmi — diverifikasi sha512 registry
     const ocTgz = `opencode-linux-${ARCH}-musl-${V}.tgz`
     await dl(`https://registry.npmjs.org/opencode-linux-${ARCH}-musl/-/${ocTgz}`, `${work}/oc.tgz`)
-    log("verifikasi integritas sha512…")
+    log("verificando integridade sha512…")
     const pk = await (await fetchWithRetry(fetch, `https://registry.npmjs.org/opencode-linux-${ARCH}-musl`, {}, 3)).json()
     verifySha512(`${work}/oc.tgz`, expectedFromRegistry(pk, V))
     untar(`${work}/oc.tgz`, ocSrc)
@@ -200,7 +200,7 @@ async function install() {
   const stdReal = fs.readdirSync(stdlibDir)
     .filter(f => /^libstdc\+\+\.so\.6\.\d/.test(f))
     .sort(cmpVer).pop()
-  if (!stdReal) throw new Error("libstdc++.so.6.x tidak ditemukan di paket Alpine")
+  if (!stdReal) throw new Error("libstdc++.so.6.x não encontrado no pacote Alpine")
   fs.copyFileSync(path.join(stdlibDir, stdReal), path.join(vendor, stdReal))
   fs.symlinkSync(stdReal, path.join(vendor, "libstdc++.so.6")) // soname → file real
   log(`libstdc++: ${stdReal} (soname libstdc++.so.6 = symlink)`)
@@ -228,13 +228,13 @@ async function install() {
   const loaderBin = path.join(vendor, "ld-musl.so")
   if (nativePatch) {
     const { LD_PRELOAD, LD_PRELOAD_32BIT, ...noPreload } = process.env
-    log("patch PT_INTERP ke vendor lokal (tanpa RPATH)…")
+    log("aplicando patch PT_INTERP para o vendor local (sem RPATH)…")
     execFileSync(loaderBin,
       ["--library-path", vendor, path.join(vendor, "patchelf"),
         "--set-interpreter", path.join(vendorFinal, "ld-musl.so"), path.join(vendor, "opencode")],
       { stdio: "ignore", env: noPreload })
   } else {
-    log(`patch PT_INTERP dilewati (cross-build ${hostArch}→${targetArch} — di-patch saat first-run di perangkat)`)
+    log(`patch PT_INTERP pulado (cross-build ${hostArch}→${targetArch} — patch aplicado na primeira execução no aparelho)`)
   }
 
   // 4) DNS config prefix Termux
@@ -243,7 +243,7 @@ async function install() {
   // 5) smoke test di STAGING (via loader — path INTERP final belum berlaku di sini)
   const skipSmoke = process.env.OCX_SKIP_SMOKE === "1"
   if (skipSmoke) {
-    log("smoke test dilewati (OCX_SKIP_SMOKE=1 — mode cross-build)")
+    log("smoke test pulado (OCX_SKIP_SMOKE=1 — modo cross-build)")
   } else {
     log("smoke test (staging, via loader)…")
     const { LD_PRELOAD, LD_PRELOAD_32BIT, ...cleanEnv } = process.env
@@ -258,18 +258,18 @@ async function install() {
   if (nativePatch && !skipSmoke) {
     try {
       const { LD_PRELOAD, LD_PRELOAD_32BIT, ...cleanEnv } = process.env
-      log("smoke test (final, exec langsung)…")
+      log("smoke test (final, execução direta)…")
       execFileSync(path.join(vendorFinal, "opencode"), ["--version"],
         { stdio: "inherit", env: { ...cleanEnv, LD_LIBRARY_PATH: vendorFinal } })
     } catch (e) {
-      log("❌ smoke pasca-swap gagal — vendor lama dikembalikan")
+      log("❌ smoke pós-troca falhou — vendor antigo restaurado")
       fs.rmSync(vendorFinal, { recursive: true, force: true })
       if (fs.existsSync(vendorOld)) fs.renameSync(vendorOld, vendorFinal)
-      throw new Error(`vendor baru gagal dieksekusi langsung: ${e.message}`)
+      throw new Error(`vendor novo falhou ao executar direto: ${e.message}`)
     }
   }
   fs.rmSync(vendorOld, { recursive: true, force: true })
-  log("✅ swap vendor selesai (versi baru terpasang penuh)")
+  log("✅ troca do vendor concluída (versão nova instalada por completo)")
 
   // 7) auto-install config opencode (tanpa menimpa milik user)
   try {
@@ -280,21 +280,21 @@ async function install() {
     const cfgDst = path.join(OC, "opencode.json")
     if (!fs.existsSync(cfgDst)) {
       fs.copyFileSync(cfgSrc, cfgDst)
-      log("✅ config default terpasang (model gratis)")
+      log("✅ config padrão instalada (modelo grátis)")
     } else {
-      log("config user sudah ada — tidak disentuh")
+      log("config do usuário já existe — não foi tocada")
     }
     // 7b) keybind cli.json — Tab untuk switch agent (build ↔ plan, gaya v1)
     const cliSrc = path.join(__dirname, "config", "cli.json")
     const cliDst = path.join(OC, "cli.json")
     if (!fs.existsSync(cliDst)) {
       fs.copyFileSync(cliSrc, cliDst)
-      log("✅ keybind default terpasang (Tab = switch agent)")
+      log("✅ keybind padrão instalado (Tab = trocar de agente)")
     } else {
-      log("cli.json user sudah ada — tidak disentuh")
+      log("cli.json do usuário já existe — não foi tocado")
     }
   } catch (e) {
-    log(`auto-install config dilewati: ${e.message}`)
+    log(`instalação automática da config pulada: ${e.message}`)
   }
 }
 
@@ -312,10 +312,10 @@ async function main() {
 }
 
 main().then(() => {
-  console.log(`[opencode-termux] ✅ siap dalam ${((Date.now() - T0) / 1000).toFixed(1)}s
-• global : jalankan 'opencode-termux'
-• lokal  : 'npx opencode-termux' dari folder project ini`)
+  console.log(`[opencode-termux] ✅ pronto em ${((Date.now() - T0) / 1000).toFixed(1)}s
+• global : rode 'opencode-termux'
+• local  : 'npx opencode-termux' na pasta deste projeto`)
 }).catch(e => {
-  console.error("[opencode-termux] ❌ instalasi gagal:", e.message)
+  console.error("[opencode-termux] ❌ instalação falhou:", e.message)
   process.exitCode = 1
 })

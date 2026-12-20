@@ -72,11 +72,11 @@ t("package.json: script test:e2e terdaftar", () => {
   ok(typeof json("package.json").scripts["test:e2e"] === "string", "test:e2e hilang")
 })
 t("docs: panduan instalasi ada & tertaut dari README", () => {
-  ok(fs.existsSync(path.join(root, "docs/INSTALASI.md")), "docs/INSTALASI.md hilang")
-  const g = read("docs/INSTALASI.md")
+  ok(fs.existsSync(path.join(root, "docs/INSTALACAO.md")), "docs/INSTALACAO.md hilang")
+  const g = read("docs/INSTALACAO.md")
   ok(/Troubleshooting|troubleshooting/.test(g), "bagian troubleshooting hilang")
   ok(/FAQ/.test(g), "bagian FAQ hilang")
-  ok(read("README.md").includes("docs/INSTALASI.md"), "README tidak menautkan panduan")
+  ok(read("README.md").includes("docs/INSTALACAO.md"), "README tidak menautkan panduan")
 })
 
 // ===== 4. config =====
@@ -140,7 +140,7 @@ t("skrip rilis: sintaks valid & pola penting ada", () => {
   const i = read("scripts/installer.sh")
   ok(i.includes("AngelordX/opencode-termux"), "installer aponta para o repositório errado")
   ok(i.includes("@VERSION@"), "placeholder versi hilang")
-  ok(i.includes("mode offline"), "mode offline hilang")
+  ok(i.includes("modo offline"), "modo offline sumiu")
   ok(i.includes('LD_PRELOAD= "$LOADER"'), "patcher musl herda LD_PRELOAD")
   ok(i.includes('LD_PRELOAD= LD_LIBRARY_PATH="$VENDOR" "$OC" --version'), "validação direta de OpenCode herda LD_PRELOAD")
 })
@@ -439,10 +439,11 @@ t("vendor: symlink libc.musl-*.so.1 → ld-musl.so ada (DT_NEEDED terpenuhi)", (
 
 
 // ===== 8d. update/install: allow-scripts + verificação de vendor =====
-t("update: instala com --allow-scripts + --force e verifica vendor depois", () => {
+t("update: instala com --allow-remote + --allow-scripts + --force e verifica vendor depois", () => {
   const b = read("bin/opencode-termux.js")
   const upd = b.split("async function cmdUpdate()")[1].split("function cmdDoctor()")[0]
   ok(upd.includes('"--allow-scripts=@nemoobc/opencode-termux"'), "cmdUpdate sem --allow-scripts (npm 12 bloqueia postinstall)")
+  ok(upd.includes('"--allow-remote=root"'), "cmdUpdate sem --allow-remote=root (npm 12 recusa tarball por URL: EALLOWREMOTE)")
   ok(upd.includes('"--force"'), "cmdUpdate sem --force (mesma versão pode não reinstalar)")
   ok(/if \(!ready\(\)\)/.test(upd) && upd.includes("heal()"), "cmdUpdate não verifica vendor/heal após o npm")
   ok(upd.includes("update incompleto"), "cmdUpdate declara sucesso sem vendor")
@@ -450,11 +451,11 @@ t("update: instala com --allow-scripts + --force e verifica vendor depois", () =
 t("version: binário ausente = exit 1 (não mascara instalação quebrada)", () => {
   const b = read("bin/opencode-termux.js")
   const ver = b.split("function cmdVersion()")[1].split("const KNOWN_ARGS")[0]
-  ok(ver.includes("binary não instalado"), "cmdVersion não sinaliza binário ausente")
+  ok(ver.includes("binário não instalado"), "cmdVersion não sinaliza binário ausente")
   ok(/return 1/.test(ver), "cmdVersion sai 0 sem binário")
 })
-t("docs/scripts: sem 'npm config set allow-scripts'; comandos da release com --allow-scripts", () => {
-  for (const f of ["README.md", "docs/INSTALASI.md", "scripts/orchestrator",
+t("docs/scripts: sem 'npm config set allow-scripts'; comandos da release com --allow-remote + --allow-scripts", () => {
+  for (const f of ["README.md", "docs/INSTALACAO.md", "scripts/orchestrator",
                    "scripts/generate-release-notes.sh", "scripts/installer.sh",
                    "bin/opencode-termux.js"]) {
     const c = read(f)
@@ -463,6 +464,8 @@ t("docs/scripts: sem 'npm config set allow-scripts'; comandos da release com --a
       if (/npm (install|exec)/.test(line) && line.includes("releases/latest/download/opencode-termux.tgz")) {
         ok(line.includes("--allow-scripts=@nemoobc/opencode-termux"),
           `${f}: comando de instalação sem --allow-scripts: ${line.trim().slice(0, 90)}`)
+        ok(line.includes("--allow-remote=root"),
+          `${f}: comando de instalação sem --allow-remote=root (EALLOWREMOTE no npm 12): ${line.trim().slice(0, 90)}`)
       }
     }
   }
@@ -533,7 +536,7 @@ if (E2E) {
       encoding: "utf8", env: process.env, cwd: root,
     })
     ok(out.includes(`v${json("package.json").version}`), "versi paket tidak tercetak")
-    ok(/binary opencode v\d+\.\d+\.\d+/.test(out), "versi binary tidak tercetak")
+    ok(/binário .*v\d+\.\d+\.\d+/.test(out), "versão do binário não impressa")
     console.log(`   └─ ${out.trim()}`)
   })
   t("e2e: subcommand doctor sehat (exit 0)", () => {

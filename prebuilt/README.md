@@ -1,30 +1,30 @@
-# Prebuilt musl Loader Rebuild Guide
+# Guia para recompilar o loader musl prebuilt
 
-File `ld-musl-aarch64-termux.so` adalah custom musl loader yang dipatch agar:
-- Membaca `/etc/resolv.conf` dan `/etc/hosts` dari `$PREFIX/etc/` (Termux prefix)
-- Bukan dari `/etc/` (butuh root)
+O arquivo `ld-musl-aarch64-termux.so` é um loader musl customizado com patch para:
+- Ler `/etc/resolv.conf` e `/etc/hosts` de `$PREFIX/etc/` (prefixo do Termux)
+- Não de `/etc/` (exigiria root)
 
-## Cara Rebuild
+## Como recompilar
 
-### Prasyarat
-- Linux host (bisa WSL, VM, atau CI)
-- Docker terinstall
+### Pré-requisitos
+- Host Linux (pode ser WSL, VM ou CI)
+- Docker instalado
 - `aarch64-linux-musl` toolchain
 
-### Langkah Build
+### Passos do build
 
 ```bash
-# 1. Clone musl repo (versi yang kompatibel dengan Alpine 3.21+)
+# 1. Clone o repo do musl (versão compatível com Alpine 3.21+)
 git clone https://git.musl-libc.org/git/musl
 cd musl
-git checkout v1.2.5  # atau tag yang dipakai Alpine dir CDN terbaru (v3.2x)
+git checkout v1.2.5  # ou a tag usada pelo Alpine no CDN mais recente (v3.2x)
 
-# 2. Patch src/internal/dynlink.c untuk ganti path resolv.conf & hosts
-# Cari baris yang define RESOLV_CONF dan HOSTS_PATH, ganti ke:
+# 2. Patch em src/internal/dynlink.c para trocar os caminhos de resolv.conf e hosts
+# Ache as linhas que definem RESOLV_CONF e HOSTS_PATH e troque por:
 # #define RESOLV_CONF "/data/data/com.termux/files/usr/etc/resolv.conf"
 # #define HOSTS_PATH  "/data/data/com.termux/files/usr/etc/hosts"
 
-# 3. Build dengan cross-compiler aarch64
+# 3. Build com cross-compiler aarch64
 ./configure --prefix=/out --target=aarch64-linux-musl --disable-shared
 make -j$(nproc)
 make install
@@ -35,7 +35,7 @@ cp /out/lib/ld-musl-aarch64.so.1 ../prebuilt/ld-musl-aarch64-termux.so
 chmod +x ../prebuilt/ld-musl-aarch64-termux.so
 ```
 
-### Alternatif: Build via Docker (lebih bersih)
+### Alternativa: build via Docker (mais limpo)
 
 ```dockerfile
 # Dockerfile.build-musl
@@ -43,7 +43,7 @@ FROM alpine:3.21 AS builder
 RUN apk add --no-cache build-base linux-headers git
 WORKDIR /musl
 RUN git clone https://git.musl-libc.org/git/musl . && git checkout v1.2.5
-# Apply patch di sini (sed atau patch file)
+# Aplique o patch aqui (sed ou arquivo de patch)
 RUN sed -i 's|/etc/resolv.conf|/data/data/com.termux/files/usr/etc/resolv.conf|g' src/internal/dynlink.c
 RUN sed -i 's|/etc/hosts|/data/data/com.termux/files/usr/etc/hosts|g' src/internal/dynlink.c
 RUN ./configure --prefix=/out --target=aarch64-linux-musl --disable-shared && make -j$(nproc) && make install
@@ -59,19 +59,19 @@ docker cp temp:/ld-musl-aarch64-termux.so ./prebuilt/ld-musl-aarch64-termux.so
 docker rm temp
 ```
 
-### Verifikasi
+### Verificação
 
 ```bash
-# Cek ELF
+# Confira o ELF
 file prebuilt/ld-musl-aarch64-termux.so
 # Output: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked
 
-# Cek string patch
+# Confira as strings do patch
 strings prebuilt/ld-musl-aarch64-termux.so | grep -E 'resolv.conf|hosts'
-# Harus muncul path Termux prefix
+# Deve aparecer o caminho do prefixo do Termux
 ```
 
-### Catatan
-- Loader ini **hanya untuk ARM64 (aarch64)**. Untuk x64, install.mjs otomatis ambil dari Alpine minirootfs.
-- Jika Alpine naik versi major (mis. 3.22), mungkin perlu rebuild ulang loader agar kompatibel.
-- Simpan binary hasil build ke `prebuilt/ld-musl-aarch64-termux.so` dan commit.
+### Notas
+- Este loader é **só para ARM64 (aarch64)**. Para x64, o install.mjs pega automaticamente do minirootfs Alpine.
+- Se o Alpine subir de versão major (ex.: 3.22), pode ser preciso recompilar o loader para compatibilidade.
+- Salve o binário gerado em `prebuilt/ld-musl-aarch64-termux.so` e commite.

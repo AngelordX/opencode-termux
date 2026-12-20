@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# generate-release-notes.sh — release notes adaptif & JUJUR (tanpa klaim usang:
-# tanpa agent/command bonus, tanpa .deb — artefak mengikuti build-release.sh).
-# TIDAK menulis RELEASE-HISTORY.md — history dikelola workflow sync-upstream
-# + entry manual; skrip ini murni mencetak draft notes ke stdout.
+# generate-release-notes.sh — notas de release adaptativas e HONESTAS (sem alegações velhas:
+# sem agent/command bônus, sem .deb — artefatos conforme build-release.sh).
+# NÃO escreve o RELEASE-HISTORY.md — o histórico é do workflow sync-upstream
+# + entrada manual; este script só imprime o rascunho das notas no stdout.
 # Usage: ./scripts/generate-release-notes.sh [version] [upstream] [date]
 set -euo pipefail
 
@@ -23,32 +23,32 @@ cat <<EOF
 # 📦 opencode-termux v$VER — Release Notes
 Upstream: opencode v$UPSTREAM · $DATE
 
-Binary opencode resmi (musl) dibungkus native untuk Termux/Android — tanpa
-proot, tanpa root. Instalasi ber-staging + rollback; binary diverifikasi
-pin sha256 (bila tersedia) + gzip + cek ELF.
+Binário oficial do opencode (musl) empacotado nativo para Termux/Android —
+sem proot, sem root. Instalação com staging + rollback; binário verificado
+por pin sha256 (quando disponível) + gzip + checagem ELF.
 
-## 🔧 Perubahan (sejak ${LAST_TAG:-(awal)})
+## 🔧 Mudanças (desde ${LAST_TAG:-(início)})
 $CHANGELOG
 
-## 📦 6 Artefak Rilis
-| File | Target |
+## 📦 6 artefatos da release
+| Arquivo | Alvo |
 |------|--------|
-| opencode-termux.tgz | npm (install global) |
+| opencode-termux.tgz | npm (instalação global) |
 | opencode-termux-$VER-aarch64.tar.gz | bundle offline ARM64 (Termux) |
 | opencode-termux-$VER-x86_64.tar.gz | bundle offline x86_64 |
-| opencode-config.zip | config default (tanpa menimpa milik user) |
-| opencode-termux-installer.sh | installer POSIX sh (tanpa Node, offline-capable) |
-| SHA256SUMS.txt | checksum semua artefak — verifikasi dulu |
+| opencode-config.zip | config padrão (sem sobrescrever a do usuário) |
+| opencode-termux-installer.sh | instalador POSIX sh (sem Node, funciona offline) |
+| SHA256SUMS.txt | checksum de todos os artefatos — verifique antes |
 
-## 🚀 Instalasi
-- npm:      \`npm install -g --force --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\`
-- offline:  taruh installer + bundle \`-aarch64\` di satu folder lalu
+## 🚀 Instalação
+- npm:      \`npm install -g --force --allow-remote=root --allow-scripts=@nemoobc/opencode-termux https://github.com/AngelordX/opencode-termux/releases/latest/download/opencode-termux.tgz\`
+- offline:  coloque o instalador + bundle \`-aarch64\` numa pasta e rode
             \`sh opencode-termux-installer.sh\`
-- verifikasi: \`sha256sum -c SHA256SUMS.txt\` (WAJIB sebelum eksekusi)
+- verificação: \`sha256sum -c SHA256SUMS.txt\` (OBRIGATÓRIO antes de executar)
 
-## ✅ Verifikasi Cepat
-\`opencode-termux --version\` → versi binary upstream
-\`opencode-termux doctor\`    → diagnosa lingkungan & bundle
+## ✅ Verificação rápida
+\`opencode-termux --version\` → versão do binário upstream
+\`opencode-termux doctor\`    → diagnóstico do ambiente e do bundle
 
-Panduan lengkap: docs/INSTALASI.md · Riwayat: RELEASE-HISTORY.md
+Guia completo: docs/INSTALACAO.md · Histórico: RELEASE-HISTORY.md
 EOF
