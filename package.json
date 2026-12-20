@@ -1,7 +1,7 @@
 {
   "name": "@nemoobc/opencode-termux",
-  "version": "1.20.37",
-  "description": "CLI do opencode nativa para Termux/Android sem proot — empacota o binário oficial do opencode (upstream opencode 2.6.5) + patch ELF para rodar nativo",
+  "version": "1.20.38",
+  "description": "CLI do opencode nativa para Termux/Android sem proot — empacota o binário oficial do opencode (upstream opencode 2.6.6) + patch ELF para rodar nativo",
   "type": "module",
   "bin": {
     "opencode-termux": "./bin/opencode-termux.js"
@@ -32,7 +32,7 @@
     "README.md",
     "config"
   ],
-  "opencodeUpstream": "2.6.5",
+  "opencodeUpstream": "2.6.6",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AngelordX/opencode-termux.git"
