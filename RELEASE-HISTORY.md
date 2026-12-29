@@ -2,6 +2,13 @@
 
 ---
 
+# v1.20.40 (2026-12-29)
+Upstream: opencode v2.7.0
+
+- sync: upstream opencode 2.7.0
+
+---
+
 # v1.20.39 (2026-12-22)
 Upstream: opencode v2.6.7
 
